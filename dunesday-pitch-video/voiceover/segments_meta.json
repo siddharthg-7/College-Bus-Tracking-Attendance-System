@@ -1,0 +1,56 @@
+[
+  {
+    "scene": 1,
+    "label": "Team Introduction",
+    "start": 0.0,
+    "end": 16.0,
+    "speech_start": 0.65,
+    "speech_duration": 13.746,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\dunesday-pitch-video\\voiceover\\segments\\scene_01.wav"
+  },
+  {
+    "scene": 2,
+    "label": "The Campus Problem",
+    "start": 16.0,
+    "end": 44.0,
+    "speech_start": 16.65,
+    "speech_duration": 26.32,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\dunesday-pitch-video\\voiceover\\segments\\scene_02.wav"
+  },
+  {
+    "scene": 3,
+    "label": "Our Proposed Solution",
+    "start": 44.0,
+    "end": 86.0,
+    "speech_start": 44.65,
+    "speech_duration": 35.654,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\dunesday-pitch-video\\voiceover\\segments\\scene_03.wav"
+  },
+  {
+    "scene": 4,
+    "label": "Technology and Algorithms",
+    "start": 86.0,
+    "end": 124.0,
+    "speech_start": 86.65,
+    "speech_duration": 36.653,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\dunesday-pitch-video\\voiceover\\segments\\scene_04.wav"
+  },
+  {
+    "scene": 5,
+    "label": "Benefits and Sustainability",
+    "start": 124.0,
+    "end": 154.0,
+    "speech_start": 124.65,
+    "speech_duration": 24.462,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\dunesday-pitch-video\\voiceover\\segments\\scene_05.wav"
+  },
+  {
+    "scene": 6,
+    "label": "Closing",
+    "start": 154.0,
+    "end": 170.0,
+    "speech_start": 154.65,
+    "speech_duration": 6.571,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\dunesday-pitch-video\\voiceover\\segments\\scene_06.wav"
+  }
+]

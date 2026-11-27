@@ -1,0 +1,26 @@
+[SCENE 1 | 00:00-00:12 | 12s]
+Welcome to the College Bus Tracking and Attendance Management System, a unified platform for real-time campus transit visibility and automated, ETA-driven attendance.
+
+[SCENE 2 | 00:12-00:27 | 15s]
+College commuters often face uncertain bus arrivals, zero live visibility, and manual attendance workflows prone to proxy entries. Our system connects drivers, students, and administrators in real time.
+
+[SCENE 3 | 00:27-00:52 | 25s]
+Signing in as a student opens a dedicated dashboard displaying the assigned route, bus number, stop details, and live estimated arrival time. On the interactive Leaflet map, students see every route stop and track their bus position with smooth real-time updates.
+
+[SCENE 4 | 00:52-01:17 | 25s]
+Next, the driver authenticates into the Driver Dashboard and initiates a trip. Once browser geolocation permission is active, our external GPS simulator streams sequential coordinates along Route One, updating the driver telemetry, stop-wise student manifest, and live route map.
+
+[SCENE 5 | 01:17-01:42 | 25s]
+Here is the real-time pipeline side by side. As the simulated bus moves on the Driver Dashboard, coordinates pass through Socket.IO to the Node backend, cache in Redis, and broadcast to the Student Dashboard, driving smooth marker interpolation and live ETA updates.
+
+[SCENE 6 | 01:42-02:02 | 20s]
+Attendance validation is tied directly to bus proximity. When the estimated arrival exceeds ten minutes, students can confirm they are boarding. As the bus approaches within the ten-minute threshold, the backend automatically locks attendance for that stop, preventing late or proxy entries.
+
+[SCENE 7 | 02:02-02:22 | 20s]
+Administrators monitor all thirteen routes and active buses from a centralized console. They can inspect live vehicle locations on the fleet map, review real-time trip status, audit system event logs, and analyze daily attendance and route distribution.
+
+[SCENE 8 | 02:22-02:45 | 23s]
+Under the hood, a React and Vite frontend with Leaflet communicates over Express and Socket.IO with SQLite persistence and Redis location caching. Stop-level ETAs are computed using Dijkstra's shortest-path algorithm backed by a min-heap priority queue and Haversine distance.
+
+[SCENE 9 | 02:45-03:00 | 15s]
+The College Bus Tracking and Attendance Management System delivers real-time tracking, intelligent ETA calculation, and smarter campus transportation management.

@@ -1,0 +1,62 @@
+[
+  {
+    "scene": 1,
+    "label": "Team and Institution",
+    "start": 0.0,
+    "end": 18.0,
+    "speech_start": 0.65,
+    "speech_dur": 13.851,
+    "max_speech": 16.8,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\dunesday-motion-explainer\\voiceover\\segments\\scene_01.wav"
+  },
+  {
+    "scene": 2,
+    "label": "The Campus Problem",
+    "start": 18.0,
+    "end": 48.0,
+    "speech_start": 18.65,
+    "speech_dur": 22.314,
+    "max_speech": 28.8,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\dunesday-motion-explainer\\voiceover\\segments\\scene_02.wav"
+  },
+  {
+    "scene": 3,
+    "label": "Proposed Solution",
+    "start": 48.0,
+    "end": 82.0,
+    "speech_start": 48.65,
+    "speech_dur": 32.02,
+    "max_speech": 32.8,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\dunesday-motion-explainer\\voiceover\\segments\\scene_03.wav"
+  },
+  {
+    "scene": 4,
+    "label": "How the System Works",
+    "start": 82.0,
+    "end": 125.0,
+    "speech_start": 82.65,
+    "speech_dur": 35.956,
+    "max_speech": 41.8,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\dunesday-motion-explainer\\voiceover\\segments\\scene_04.wav"
+  },
+  {
+    "scene": 5,
+    "label": "Benefits and Sustainability",
+    "start": 125.0,
+    "end": 155.0,
+    "speech_start": 125.65,
+    "speech_dur": 20.654,
+    "max_speech": 28.8,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\dunesday-motion-explainer\\voiceover\\segments\\scene_05.wav"
+  },
+  {
+    "scene": 6,
+    "label": "Closing",
+    "start": 155.0,
+    "end": 170.0,
+    "speech_start": 155.65,
+    "speech_dur": 6.571,
+    "max_speech": 13.8,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\dunesday-motion-explainer\\voiceover\\segments\\scene_06.wav"
+  }
+]

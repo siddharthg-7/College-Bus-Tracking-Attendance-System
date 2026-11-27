@@ -1,0 +1,17 @@
+[SCENE 1 | 0:00-0:18 | 18s | Team and Institution]
+Representing VNR VJIET, we are Team DunesDay, led by G. Siddharth alongside Gampa Sathwik, Vikram, Blessy Karen, Geethika, Vidhatri, and Deeksha. Together, we built the College Bus Tracking and Attendance Management System.
+
+[SCENE 2 | 0:18-0:48 | 30s | The Campus Problem]
+Every morning, commuting students wait at stops without live bus visibility, relying on static schedules that fail under traffic delays. Meanwhile, paper attendance registers carry a potential vulnerability to proxy entries, leaving drivers without accurate boarding headcounts and administrators without centralized fleet oversight. Left unresolved, campus transit loses punctuality and reliability.
+
+[SCENE 3 | 0:48-1:22 | 34s | Proposed Solution]
+Our platform unites students, drivers, and campus administrators inside one synchronized workflow. On the Student Dashboard, riders view their assigned route, live Leaflet bus marker, and dynamic ETA. From the Driver Dashboard, launching a trip streams live coordinates and updates the stop-wise student manifest. Seen side by side, every driver position update moves the student map smoothly in real time, attendance locks automatically inside the ten-minute window, and administrators oversee all thirteen buses, logs, and analytics from one console.
+
+[SCENE 4 | 1:22-2:05 | 43s | How the System Works]
+Under the hood, the driver console smooths raw GPS with an Enhanced Kalman Filter before streaming telemetry to Express over Socket.IO. Redis caches active vehicle coordinates for instant map loads while updates persist in SQLite. To calculate stop ETAs, a directed route graph runs Dijkstra's shortest-path algorithm with a min-heap priority queue and Haversine distance against a thirty-kilometer baseline speed. When ETA drops to ten minutes or below, Attendance Lock transitions stop records from open to locked automatically. Every component runs on deterministic algorithms without fabricated machine-learning claims.
+
+[SCENE 5 | 2:05-2:35 | 30s | Benefits and Sustainability]
+Across the campus, students gain clear arrival visibility and less stop uncertainty, drivers gain reliable stop-level boarding headcounts, and administrators gain centralized fleet awareness and attendance insights. Coordinating existing campus routes helps reduce unnecessary roadside waiting and avoidable idle time without relying on unverified environmental estimates.
+
+[SCENE 6 | 2:35-2:50 | 15s | Closing]
+We are Team DunesDay from VNR VJIET. Smarter Campus Mobility. Better Visibility. Accountable Transportation.

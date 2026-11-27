@@ -1,0 +1,54 @@
+[Script Info]
+Title: Team DunesDay Motion Explainer
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Segoe UI Semibold,35,&H00F8FAFC,&H00F8FAFC,&H00090D16,&H9C090D16,0,0,0,0,100,100,0.4,0,4,10,0,2,180,180,36,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.65,0:00:03.49,Default,,0,0,0,,{\fad(130,110)}Representing VNR VJIET, we are Team DunesDay,
+Dialogue: 0,0:00:03.49,0:00:04.24,Default,,0,0,0,,{\fad(130,110)}led by G.
+Dialogue: 0,0:00:04.24,0:00:06.91,Default,,0,0,0,,{\fad(130,110)}Siddharth alongside Gampa Sathwik, Vikram,
+Dialogue: 0,0:00:06.91,0:00:09.81,Default,,0,0,0,,{\fad(130,110)}Blessy Karen, Geethika, Vidhatri, and Deeksha.
+Dialogue: 0,0:00:09.81,0:00:14.50,Default,,0,0,0,,{\fad(130,110)}Together, we built the College Bus\NTracking and Attendance Management System.
+Dialogue: 0,0:00:18.65,0:00:22.94,Default,,0,0,0,,{\fad(130,110)}Every morning, commuting students wait\Nat stops without live bus visibility,
+Dialogue: 0,0:00:22.94,0:00:26.32,Default,,0,0,0,,{\fad(130,110)}relying on static schedules\Nthat fail under traffic delays.
+Dialogue: 0,0:00:26.32,0:00:31.20,Default,,0,0,0,,{\fad(130,110)}Meanwhile, paper attendance registers carry\Na potential vulnerability to proxy entries,
+Dialogue: 0,0:00:31.20,0:00:37.21,Default,,0,0,0,,{\fad(130,110)}leaving drivers without accurate boarding headcounts\Nand administrators without centralized fleet oversight.
+Dialogue: 0,0:00:37.21,0:00:40.96,Default,,0,0,0,,{\fad(130,110)}Left unresolved, campus transit\Nloses punctuality and reliability.
+Dialogue: 0,0:00:48.65,0:00:50.94,Default,,0,0,0,,{\fad(130,110)}Our platform unites students, drivers,
+Dialogue: 0,0:00:50.94,0:00:54.39,Default,,0,0,0,,{\fad(130,110)}and campus administrators inside\None synchronized workflow.
+Dialogue: 0,0:00:54.39,0:00:57.83,Default,,0,0,0,,{\fad(130,110)}On the Student Dashboard, riders\Nview their assigned route,
+Dialogue: 0,0:00:57.83,0:01:00.29,Default,,0,0,0,,{\fad(130,110)}live Leaflet bus marker, and dynamic ETA.
+Dialogue: 0,0:01:00.29,0:01:01.93,Default,,0,0,0,,{\fad(130,110)}From the Driver Dashboard,
+Dialogue: 0,0:01:01.93,0:01:06.79,Default,,0,0,0,,{\fad(130,110)}launching a trip streams live coordinates\Nand updates the stop-wise student manifest.
+Dialogue: 0,0:01:06.79,0:01:07.99,Default,,0,0,0,,{\fad(130,110)}Seen side by side,
+Dialogue: 0,0:01:07.99,0:01:12.20,Default,,0,0,0,,{\fad(130,110)}every driver position update moves\Nthe student map smoothly in real time,
+Dialogue: 0,0:01:12.20,0:01:15.70,Default,,0,0,0,,{\fad(130,110)}attendance locks automatically\Ninside the ten-minute window,
+Dialogue: 0,0:01:15.70,0:01:18.43,Default,,0,0,0,,{\fad(130,110)}and administrators oversee all thirteen buses,
+Dialogue: 0,0:01:18.43,0:01:20.67,Default,,0,0,0,,{\fad(130,110)}logs, and analytics from one console.
+Dialogue: 0,0:01:22.65,0:01:23.71,Default,,0,0,0,,{\fad(130,110)}Under the hood,
+Dialogue: 0,0:01:23.71,0:01:26.55,Default,,0,0,0,,{\fad(130,110)}the driver console smooths raw GPS with an Enhanced
+Dialogue: 0,0:01:26.55,0:01:30.50,Default,,0,0,0,,{\fad(130,110)}Kalman Filter before streaming\Ntelemetry to Express over Socket.IO.
+Dialogue: 0,0:01:30.50,0:01:35.95,Default,,0,0,0,,{\fad(130,110)}Redis caches active vehicle coordinates for\Ninstant map loads while updates persist in SQLite.
+Dialogue: 0,0:01:35.95,0:01:37.46,Default,,0,0,0,,{\fad(130,110)}To calculate stop ETAs,
+Dialogue: 0,0:01:37.46,0:01:41.80,Default,,0,0,0,,{\fad(130,110)}a directed route graph runs Dijkstra's\Nshortest-path algorithm with a min-heap
+Dialogue: 0,0:01:41.80,0:01:46.47,Default,,0,0,0,,{\fad(130,110)}priority queue and Haversine distance\Nagainst a thirty-kilometer baseline speed.
+Dialogue: 0,0:01:46.47,0:01:48.87,Default,,0,0,0,,{\fad(130,110)}When ETA drops to ten minutes or below,
+Dialogue: 0,0:01:48.87,0:01:53.26,Default,,0,0,0,,{\fad(130,110)}Attendance Lock transitions stop records\Nfrom open to locked automatically.
+Dialogue: 0,0:01:53.26,0:01:58.61,Default,,0,0,0,,{\fad(130,110)}Every component runs on deterministic algorithms\Nwithout fabricated machine-learning claims.
+Dialogue: 0,0:02:05.65,0:02:10.38,Default,,0,0,0,,{\fad(130,110)}Across the campus, students gain clear\Narrival visibility and less stop uncertainty,
+Dialogue: 0,0:02:10.38,0:02:13.45,Default,,0,0,0,,{\fad(130,110)}drivers gain reliable stop-level boarding headcounts,
+Dialogue: 0,0:02:13.45,0:02:17.75,Default,,0,0,0,,{\fad(130,110)}and administrators gain centralized\Nfleet awareness and attendance insights.
+Dialogue: 0,0:02:17.75,0:02:22.11,Default,,0,0,0,,{\fad(130,110)}Coordinating existing campus routes helps\Nreduce unnecessary roadside waiting and
+Dialogue: 0,0:02:22.11,0:02:26.30,Default,,0,0,0,,{\fad(130,110)}avoidable idle time without relying\Non unverified environmental estimates.
+Dialogue: 0,0:02:35.65,0:02:37.82,Default,,0,0,0,,{\fad(130,110)}We are Team DunesDay from VNR VJIET.
+Dialogue: 0,0:02:37.82,0:02:39.34,Default,,0,0,0,,{\fad(130,110)}Smarter Campus Mobility.
+Dialogue: 0,0:02:39.34,0:02:40.54,Default,,0,0,0,,{\fad(130,110)}Better Visibility.
+Dialogue: 0,0:02:40.54,0:02:42.22,Default,,0,0,0,,{\fad(130,110)}Accountable Transportation.

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="common.css" />
+  <style>
+    .stage {
+      position: relative;
+      z-index: 2;
+      height: 1080px;
+      padding: 120px 140px 160px 140px;
+      display: grid;
+      grid-template-columns: 1fr 560px;
+      gap: 72px;
+      align-items: center;
+    }
+    .mark-row {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      margin-bottom: 24px;
+    }
+    .mark {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #2563EB, #10B981);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .wordmark {
+      font-size: 80px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+    .tagline-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 28px 0 42px 0;
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .photo-box {
+      width: 560px;
+      height: 420px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid #334155;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    }
+    .photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="grid-bg"></div>
+    <div class="stage">
+      <div>
+        <div class="mark-row" id="mark">
+          <div class="mark">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+              <rect x="4" y="5" width="16" height="12" rx="3" stroke="#FFF" stroke-width="2"/>
+              <path d="M4 11H20" stroke="#FFF" stroke-width="1.8"/>
+              <circle cx="8" cy="17" r="1.5" fill="#FFF"/>
+              <circle cx="16" cy="17" r="1.5" fill="#FFF"/>
+            </svg>
+          </div>
+          <div class="wordmark">DUNESDAY</div>
+        </div>
+        <div style="width:140px;height:4px;background:linear-gradient(90deg,#2563EB,#10B981);border-radius:2px;" id="line"></div>
+        <div class="tagline-list">
+          <div id="t0" style="color:#F8FAFC;">Smarter Campus Mobility.</div>
+          <div id="t1" style="color:#38BDF8;">Better Visibility.</div>
+          <div id="t2" style="color:#10B981;">Accountable Transportation.</div>
+        </div>
+        <div id="inst">
+          <div class="eyebrow amber" style="font-size:20px;margin-bottom:6px;">VNR VJIET</div>
+          <div style="font-size:18px;color:#94A3B8;">College Bus Tracking &amp; Attendance Management System</div>
+        </div>
+      </div>
+
+      <div id="rightCol">
+        <div class="photo-box">
+          <img src="../assets/team_photo.jpg" alt="Team DunesDay VNR VJIET"/>
+        </div>
+        <div style="margin-top:14px;text-align:center;color:#94A3B8;font-size:15px;">Team DunesDay &nbsp;&middot;&nbsp; G. Siddharth &amp; Team</div>
+      </div>
+    </div>
+  </div>
+  <script src="common.js"></script>
+  <script>
+    window.setTime = function (t) {
+      const D = window.DM;
+      D.revealStyle(document.getElementById("mark"), D.seg(t, 0.1, 1.0), 20);
+      D.revealStyle(document.getElementById("line"), D.seg(t, 0.5, 1.2), 10);
+      D.revealStyle(document.getElementById("t0"), D.seg(t, 1.0, 2.0), 16);
+      D.revealStyle(document.getElementById("t1"), D.seg(t, 2.0, 3.0), 16);
+      D.revealStyle(document.getElementById("t2"), D.seg(t, 3.0, 4.0), 16);
+      D.revealStyle(document.getElementById("inst"), D.seg(t, 4.2, 5.2), 14);
+      D.revealStyle(document.getElementById("rightCol"), D.seg(t, 0.8, 2.2), 20);
+    };
+    window.setTime(0);
+  </script>
+</body>
+</html>

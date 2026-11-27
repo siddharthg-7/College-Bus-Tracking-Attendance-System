@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="common.css" />
+  <style>
+    .stage {
+      position: relative;
+      z-index: 2;
+      padding: 52px 96px 140px 96px;
+      height: 1080px;
+      display: flex;
+      flex-direction: column;
+    }
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 22px;
+    }
+    .step-pills {
+      display: flex;
+      gap: 10px;
+    }
+    .sp {
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #64748B;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #1E293B;
+    }
+    .sp.on {
+      color: #F8FAFC;
+      background: rgba(37, 99, 235, 0.25);
+      border-color: #38BDF8;
+    }
+    .chapter-host {
+      position: relative;
+      flex: 1;
+    }
+    .chapter {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 980px 700px;
+      gap: 48px;
+      height: 100%;
+    }
+    .box {
+      padding: 26px 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .box-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #38BDF8;
+      margin-bottom: 14px;
+    }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 13px 16px;
+      border-radius: 10px;
+      background: rgba(11, 17, 32, 0.88);
+      border: 1px solid #1E293B;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="grid-bg"></div>
+    <div class="stage">
+      <div class="top-row">
+        <div>
+          <div class="eyebrow" style="margin-bottom:8px;">HOW THE SYSTEM WORKS &nbsp;&middot;&nbsp; REPOSITORY-VERIFIED ARCHITECTURE</div>
+          <div class="headline" id="chTitle" style="font-size:42px;">Real-Time GPS Telemetry &amp; Redis Caching</div>
+        </div>
+        <div class="step-pills">
+          <div class="sp on" id="sp0">A. GPS + Kalman</div>
+          <div class="sp" id="sp1">B. Redis Cache</div>
+          <div class="sp" id="sp2">C. Dijkstra + Haversine</div>
+          <div class="sp" id="sp3">D. 10-Min Lock</div>
+          <div class="sp" id="sp4">E. Algorithmic Clarity</div>
+        </div>
+      </div>
+
+      <div class="chapter-host">
+        <!-- CHAPTER 1 (0 -> 17.5s): A. GPS + Kalman -> Socket.IO -> B. Redis -> Student Map -->
+        <div class="chapter" id="ch1">
+          <div class="card" style="padding:26px 30px;height:100%;display:flex;flex-direction:column;justify-content:space-between;">
+            <svg viewBox="0 0 1660 660" width="1660" height="660">
+              <defs>
+                <filter id="glowBlue" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="4" result="blur"/>
+                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+
+              <!-- Pipeline connectors -->
+              <path id="p12" d="M 300 175 L 430 175" fill="none" stroke="#334155" stroke-width="3"/>
+              <path id="p23" d="M 710 175 L 840 175" fill="none" stroke="#334155" stroke-width="3"/>
+              <path id="p34" d="M 1140 175 L 1280 175" fill="none" stroke="#334155" stroke-width="3"/>
+              <!-- Branch down to Redis Cache & across to instant map load -->
+              <path id="p3redis" d="M 990 255 L 990 360" fill="none" stroke="#334155" stroke-width="3"/>
+              <path id="predisStu" d="M 1140 445 C 1270 445, 1340 360, 1420 260" fill="none" stroke="#10B981" stroke-width="3" stroke-dasharray="7 6"/>
+
+              <!-- Active drawn overlays -->
+              <path id="p12a" d="M 300 175 L 430 175" fill="none" stroke="#38BDF8" stroke-width="3"/>
+              <path id="p23a" d="M 710 175 L 840 175" fill="none" stroke="#38BDF8" stroke-width="3"/>
+              <path id="p34a" d="M 1140 175 L 1280 175" fill="none" stroke="#10B981" stroke-width="3"/>
+              <path id="p3redisa" d="M 990 255 L 990 360" fill="none" stroke="#F59E0B" stroke-width="3"/>
+
+              <!-- Node 1: Driver Device -->
+              <g transform="translate(30, 95)">
+                <rect width="270" height="160" rx="12" fill="#0B1221" stroke="#2563EB" stroke-width="2"/>
+                <text x="20" y="34" fill="#60A5FA" font-size="13" font-weight="700">01 &middot; DRIVER DEVICE</text>
+                <text x="20" y="68" fill="#F8FAFC" font-size="22" font-weight="700">Raw Browser GPS</text>
+                <text x="20" y="98" fill="#94A3B8" font-size="14">watchPosition() + outlier gate</text>
+                <text x="20" y="128" fill="#94A3B8" font-size="13" class="mono">maxSpeed: 30 m/s</text>
+              </g>
+
+              <!-- Node 2: Enhanced Kalman Filter + Waveform -->
+              <g transform="translate(430, 75)">
+                <rect width="280" height="200" rx="12" fill="#0B1221" stroke="#38BDF8" stroke-width="2"/>
+                <text x="20" y="34" fill="#38BDF8" font-size="13" font-weight="700">02 &middot; KALMAN SMOOTHING</text>
+                <text x="20" y="66" fill="#F8FAFC" font-size="20" font-weight="700">EnhancedKalmanFilter</text>
+                <!-- Scatter raw dots + smooth SVG spline -->
+                <rect x="20" y="84" width="240" height="78" rx="8" fill="#070B14" stroke="#1E293B"/>
+                <circle cx="42" cy="112" r="3" fill="#FB7185"/><circle cx="72" cy="138" r="3" fill="#FB7185"/>
+                <circle cx="105" cy="106" r="3" fill="#FB7185"/><circle cx="138" cy="144" r="3" fill="#FB7185"/>
+                <circle cx="174" cy="108" r="3" fill="#FB7185"/><circle cx="212" cy="136" r="3" fill="#FB7185"/>
+                <path id="kalmanWave" d="M 32 126 C 85 122, 145 120, 244 118" fill="none" stroke="#10B981" stroke-width="3"/>
+                <text x="20" y="184" fill="#94A3B8" font-size="13">DriverDashboard.jsx &middot; filterWithIMU()</text>
+              </g>
+
+              <!-- Node 3: Express + Socket.IO -->
+              <g transform="translate(840, 95)">
+                <rect width="300" height="160" rx="12" fill="#0B1221" stroke="#38BDF8" stroke-width="2"/>
+                <text x="20" y="34" fill="#38BDF8" font-size="13" font-weight="700">03 &middot; BACKEND REAL-TIME</text>
+                <text x="20" y="68" fill="#F8FAFC" font-size="22" font-weight="700">Express + Socket.IO</text>
+                <text x="20" y="98" fill="#94A3B8" font-size="14" class="mono">send-location-batch</text>
+                <text x="20" y="128" fill="#6EE7B7" font-size="14" class="mono">-> receive-location + SQLite</text>
+              </g>
+
+              <!-- Node 4: Student Map Mini Simulation -->
+              <g transform="translate(1280, 60)">
+                <rect width="350" height="230" rx="12" fill="#0B1221" stroke="#10B981" stroke-width="2"/>
+                <text x="20" y="34" fill="#10B981" font-size="13" font-weight="700">04 &middot; STUDENT LIVE MAP</text>
+                <rect x="20" y="50" width="310" height="132" rx="8" fill="#070B14" stroke="#1E293B"/>
+                <path id="miniMapPath" d="M 44 150 C 110 148, 130 92, 200 92 C 250 92, 280 120, 306 112" fill="none" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="44" cy="150" r="5" fill="#94A3B8"/><circle cx="200" cy="92" r="5" fill="#94A3B8"/><circle cx="306" cy="112" r="6" fill="#10B981"/>
+                <circle id="mapPulse" cx="44" cy="150" r="14" fill="none" stroke="#38BDF8" stroke-width="2" opacity="0"/>
+                <g id="miniBus" transform="translate(44, 150)">
+                  <circle cx="0" cy="0" r="10" fill="#2563EB" stroke="#FFF" stroke-width="2"/>
+                </g>
+                <text id="miniCoords" x="20" y="210" fill="#CBD5E1" font-size="14" class="mono">lat: 17.5287 &middot; lng: 78.2667</text>
+              </g>
+
+              <!-- Node B: Redis Caching Layer -->
+              <g id="redisBox" transform="translate(825, 360)">
+                <rect width="330" height="175" rx="12" fill="#171412" stroke="#F59E0B" stroke-width="2"/>
+                <text x="22" y="34" fill="#FBBF24" font-size="13" font-weight="700">REDIS CACHE (CacheService)</text>
+                <text x="22" y="68" fill="#F8FAFC" font-size="21" font-weight="700" class="mono">bus_location:{busId}</text>
+                <text x="22" y="102" fill="#CBD5E1" font-size="15">TTL: 600s (10 min expiry)</text>
+                <text x="22" y="130" fill="#94A3B8" font-size="14">Upstash REST &rarr; Local Redis &rarr; Memory</text>
+                <text id="redisStatus" x="22" y="158" fill="#6EE7B7" font-size="13" font-weight="700" class="mono">INSTANT MAP LOAD ON AUTH</text>
+              </g>
+
+              <!-- SQLite Persistence Strip -->
+              <g transform="translate(30, 360)">
+                <rect width="680" height="175" rx="12" fill="#0B1221" stroke="#334155" stroke-width="1.5"/>
+                <text x="24" y="36" fill="#38BDF8" font-size="13" font-weight="700">PERSISTENCE &amp; ROOM BROADCAST</text>
+                <text x="24" y="72" fill="#F8FAFC" font-size="22" font-weight="700">SQLite Transaction + Live Broadcast</text>
+                <text x="24" y="106" fill="#94A3B8" font-size="16">1. Writes coordinates into buses &amp; trip_history tables cleanly</text>
+                <text x="24" y="136" fill="#94A3B8" font-size="16">2. Triggers AttendanceLockService + broadcasts eta-update</text>
+              </g>
+
+              <!-- Travelling Data Packets -->
+              <circle id="pktA1" r="6" fill="#38BDF8" filter="url(#glowBlue)"/>
+              <circle id="pktA2" r="6" fill="#38BDF8" filter="url(#glowBlue)"/>
+              <circle id="pktA3" r="6" fill="#10B981" filter="url(#glowBlue)"/>
+              <circle id="pktRed" r="6" fill="#FBBF24" filter="url(#glowBlue)"/>
+              <circle id="pktHit" r="6" fill="#10B981" filter="url(#glowBlue)" opacity="0"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- CHAPTER 2 (17.5 -> 29.5s): C. Dijkstra Shortest-Path Graph & Haversine ETA -->
+        <div class="chapter" id="ch2">
+          <div class="two-col">
+            <div class="card box">
+              <div class="box-title">DIJKSTRA SHORTEST-PATH GRAPH &nbsp;&middot;&nbsp; Graph.js + MinPriorityQueue</div>
+              <svg viewBox="0 0 910 540" width="910" height="540">
+                <!-- Route Graph Edges -->
+                <line x1="90" y1="260" x2="270" y2="140" stroke="#1E293B" stroke-width="4"/>
+                <line x1="270" y1="140" x2="450" y2="275" stroke="#1E293B" stroke-width="4"/>
+                <line x1="450" y1="275" x2="650" y2="165" stroke="#1E293B" stroke-width="4"/>
+                <line x1="650" y1="165" x2="825" y2="250" stroke="#1E293B" stroke-width="4"/>
+                <!-- Alternate longer bypass edge -->
+                <line id="altEdge" x1="90" y1="260" x2="450" y2="395" stroke="#334155" stroke-width="3" stroke-dasharray="8 6"/>
+                <line id="altEdge2" x1="450" y1="395" x2="650" y2="165" stroke="#334155" stroke-width="3" stroke-dasharray="8 6"/>
+
+                <!-- Shortest path active edges -->
+                <line id="dEdge0" x1="90" y1="260" x2="270" y2="140" stroke="#10B981" stroke-width="5"/>
+                <line id="dEdge1" x1="270" y1="140" x2="450" y2="275" stroke="#10B981" stroke-width="5"/>
+                <line id="dEdge2" x1="450" y1="275" x2="650" y2="165" stroke="#10B981" stroke-width="5"/>
+                <line id="dEdge3" x1="650" y1="165" x2="825" y2="250" stroke="#10B981" stroke-width="5"/>
+
+                <!-- Edge weights cleanly offset -->
+                <text x="160" y="176" fill="#E2E8F0" font-size="16" font-weight="700">1.8 km</text>
+                <text x="380" y="190" fill="#E2E8F0" font-size="16" font-weight="700">2.5 km</text>
+                <text x="530" y="200" fill="#E2E8F0" font-size="16" font-weight="700">3.0 km</text>
+                <text x="748" y="185" fill="#E2E8F0" font-size="16" font-weight="700">4.2 km</text>
+                <text x="250" y="355" fill="#64748B" font-size="14">Alternate Detour: 6.4 km (Rejected)</text>
+
+                <!-- Nodes -->
+                <g transform="translate(90, 260)"><circle r="22" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/><text y="6" text-anchor="middle" fill="#FFF" font-size="16" font-weight="700">S1</text><text y="46" text-anchor="middle" fill="#CBD5E1" font-size="14" font-weight="600">Patancheru</text></g>
+                <g transform="translate(270, 140)"><circle r="22" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/><text y="6" text-anchor="middle" fill="#FFF" font-size="16" font-weight="700">S2</text><text y="-32" text-anchor="middle" fill="#CBD5E1" font-size="14" font-weight="600">Beeramguda</text></g>
+                <g transform="translate(450, 275)"><circle r="22" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/><text y="6" text-anchor="middle" fill="#FFF" font-size="16" font-weight="700">S3</text><text y="46" text-anchor="middle" fill="#CBD5E1" font-size="14" font-weight="600">BHEL</text></g>
+                <g transform="translate(650, 165)"><circle r="22" fill="#0F172A" stroke="#10B981" stroke-width="3"/><text y="6" text-anchor="middle" fill="#FFF" font-size="16" font-weight="700">S4</text><text y="-32" text-anchor="middle" fill="#6EE7B7" font-size="14" font-weight="700">Chandanagar</text></g>
+                <g transform="translate(825, 250)"><circle r="24" fill="#0F172A" stroke="#10B981" stroke-width="3"/><text y="6" text-anchor="middle" fill="#FFF" font-size="15" font-weight="700">VNR</text><text y="46" text-anchor="middle" fill="#6EE7B7" font-size="14" font-weight="700">Campus</text></g>
+                <g transform="translate(450, 395)"><circle r="16" fill="#0F172A" stroke="#64748B" stroke-width="2"/><text y="5" text-anchor="middle" fill="#94A3B8" font-size="13">Alt</text></g>
+              </svg>
+              <div class="stat-row">
+                <span>Complexity &amp; Data Structure</span>
+                <span class="mono" style="color:#6EE7B7;">O((V + E) log V) &middot; Binary MinPriorityQueue</span>
+              </div>
+            </div>
+
+            <div class="card box">
+              <div class="box-title" style="color:#10B981;">HAVERSINE DISTANCE &amp; ETA ENGINE</div>
+              <svg viewBox="0 0 640 280" width="640" height="280">
+                <!-- Earth curvature arc illustration -->
+                <path d="M 60 220 Q 320 70 580 220" fill="none" stroke="#1E293B" stroke-width="3"/>
+                <path id="havArc" d="M 130 176 Q 320 102 510 176" fill="none" stroke="#38BDF8" stroke-width="4" stroke-dasharray="7 5"/>
+                <circle cx="130" cy="176" r="10" fill="#2563EB" stroke="#FFF" stroke-width="2"/>
+                <circle cx="510" cy="176" r="10" fill="#10B981" stroke="#FFF" stroke-width="2"/>
+                <text x="130" y="216" text-anchor="middle" fill="#CBD5E1" font-size="14">Bus (lat1, lon1)</text>
+                <text x="510" y="216" text-anchor="middle" fill="#6EE7B7" font-size="14">Nearest Stop (lat2, lon2)</text>
+                <text x="320" y="96" text-anchor="middle" fill="#38BDF8" font-size="16" font-weight="700">R = 6,371 km &middot; Great-Circle Distance</text>
+              </svg>
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <div class="stat-row"><span>Nearest Stop Distance</span><span class="mono" style="color:#38BDF8;">0.42 km (Haversine)</span></div>
+                <div class="stat-row"><span>Dijkstra Remaining Path</span><span class="mono" style="color:#10B981;">+ 7.30 km (S1 &rarr; S4)</span></div>
+                <div class="stat-row" style="border-color:rgba(16,185,129,0.5);">
+                  <span>Baseline Formula (30 km/h)</span>
+                  <span class="mono" id="etaTicker" style="color:#FFF;font-weight:700;">ETA = 15 min</span>
+                </div>
+              </div>
+              <div style="font-size:14px;color:#94A3B8;text-align:center;">Graph routing and Haversine math are deterministic &mdash; not an AI model.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHAPTER 3 (29.5 -> 43.5s): D. 10-Min Lock (OPEN -> LOCKED) + E. Honest AI Clarity -->
+        <div class="chapter" id="ch3">
+          <div class="two-col">
+            <div class="card box">
+              <div class="box-title" style="color:#F59E0B;">ATTENDANCE LOCK THRESHOLD &nbsp;&middot;&nbsp; AttendanceLockService</div>
+              <svg viewBox="0 0 910 470" width="910" height="470">
+                <!-- Vertical Pipeline Flow Steps -->
+                <g transform="translate(26, 20)" font-size="15" font-weight="700">
+                  <rect x="0" y="0" width="190" height="58" rx="9" fill="#0B1221" stroke="#38BDF8"/><text x="95" y="34" text-anchor="middle" fill="#F8FAFC">Upcoming Stop</text>
+                  <line x1="190" y1="29" x2="232" y2="29" stroke="#38BDF8" stroke-width="2"/>
+                  <rect x="232" y="0" width="190" height="58" rx="9" fill="#0B1221" stroke="#38BDF8"/><text x="327" y="34" text-anchor="middle" fill="#F8FAFC">Live Bus GPS</text>
+                  <line x1="422" y1="29" x2="464" y2="29" stroke="#38BDF8" stroke-width="2"/>
+                  <rect x="464" y="0" width="190" height="58" rx="9" fill="#0B1221" stroke="#38BDF8"/><text x="559" y="34" text-anchor="middle" fill="#F8FAFC">ETA Calculation</text>
+                  <line x1="654" y1="29" x2="696" y2="29" stroke="#F59E0B" stroke-width="2"/>
+                  <rect x="696" y="0" width="166" height="58" rx="9" fill="#1F1610" stroke="#F59E0B"/><text x="779" y="34" text-anchor="middle" fill="#FDE68A">eta &le; 10 min</text>
+                </g>
+
+                <!-- Threshold Gauge Track -->
+                <rect x="70" y="175" width="760" height="36" rx="18" fill="#0B1221" stroke="#334155" stroke-width="2"/>
+                <rect x="72" y="177" width="420" height="32" rx="16" fill="rgba(16, 185, 129, 0.25)"/>
+                <rect x="492" y="177" width="336" height="32" rx="16" fill="rgba(244, 63, 94, 0.28)"/>
+
+                <!-- Threshold Vertical Gate Line at x=492 (10 MIN) -->
+                <line x1="492" y1="138" x2="492" y2="255" stroke="#F59E0B" stroke-width="3" stroke-dasharray="6 4"/>
+                <rect x="404" y="106" width="176" height="30" rx="6" fill="#291D0B" stroke="#F59E0B"/>
+                <text x="492" y="126" text-anchor="middle" fill="#FBBF24" font-size="13" font-weight="700">10 MIN LOCK THRESHOLD</text>
+
+                <!-- Gauge labels -->
+                <text x="90" y="242" fill="#94A3B8" font-size="14">18 min</text>
+                <text x="492" y="280" text-anchor="middle" fill="#FBBF24" font-size="15" font-weight="700">10 min</text>
+                <text x="805" y="242" text-anchor="end" fill="#94A3B8" font-size="14">2 min</text>
+
+                <!-- Moving Gauge Cursor -->
+                <g id="gaugeKnob" transform="translate(200, 193)">
+                  <circle r="16" fill="#F8FAFC" stroke="#38BDF8" stroke-width="4"/>
+                </g>
+
+                <!-- Dynamic Status State Transition Card: OPEN -> LOCKED -->
+                <g transform="translate(130, 316)">
+                  <rect id="lockCardRect" width="650" height="126" rx="14" fill="#0B231C" stroke="#10B981" stroke-width="2.5"/>
+                  <text id="lockEtaBig" x="34" y="54" fill="#F8FAFC" font-size="30" font-weight="800">Stop ETA: 15 min</text>
+                  <text id="lockSub" x="34" y="92" fill="#CBD5E1" font-size="17">Students may mark Present or Absent normally</text>
+                  <rect id="lockPillRect" x="455" y="34" width="166" height="56" rx="10" fill="#10B981"/>
+                  <text id="lockPillText" x="538" y="70" text-anchor="middle" fill="#070B14" font-size="22" font-weight="800">OPEN</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="card box">
+              <div class="box-title" style="color:#10B981;">ALGORITHMIC REALITY vs AI CLAIMS</div>
+              <div style="display:flex;flex-direction:column;gap:14px;">
+                <div class="stat-row"><span>GPS Noise Smoothing</span><span class="mono" style="color:#38BDF8;">EnhancedKalmanFilter</span></div>
+                <div class="stat-row"><span>Shortest-Path Routing</span><span class="mono" style="color:#38BDF8;">Graph + Dijkstra PQ</span></div>
+                <div class="stat-row"><span>Spatial &amp; Geofence Math</span><span class="mono" style="color:#38BDF8;">Haversine Formula</span></div>
+                <div class="stat-row"><span>Instant Location Read</span><span class="mono" style="color:#FBBF24;">Redis 600s TTL Cache</span></div>
+                <div class="stat-row"><span>Proxy Prevention Rule</span><span class="mono" style="color:#FB7185;">eta &le; 10 min Auto-Lock</span></div>
+              </div>
+              <div style="padding:18px 20px;border-radius:12px;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.45);">
+                <div style="font-size:14px;font-weight:700;color:#FBBF24;letter-spacing:0.08em;margin-bottom:6px;">VERIFIED CODEBASE HONESTY</div>
+                <div style="font-size:16px;line-height:1.42;color:#E2E8F0;">Zero neural networks or trained ML models exist in this system. Every feature is transparent, deterministic software engineering.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script>
+    const pills = [0,1,2,3,4].map(i => document.getElementById("sp" + i));
+    const p12a = document.getElementById("p12a");
+    const p23a = document.getElementById("p23a");
+    const p34a = document.getElementById("p34a");
+    const p3redisa = document.getElementById("p3redisa");
+    const miniPath = document.getElementById("miniMapPath");
+    const miniLen = miniPath.getTotalLength();
+
+    const titles = [
+      "Real-Time GPS Telemetry & Kalman Filtering",
+      "Redis Location Caching (600s TTL)",
+      "Dijkstra Shortest-Path & Haversine ETA",
+      "10-Minute Proximity Attendance Lock",
+      "Deterministic Algorithms — Zero Fabricated AI"
+    ];
+
+    window.setTime = function (t) {
+      const D = window.DM;
+
+      // Determine active stage pill (0..4)
+      let stage = 0;
+      if (t >= 35.0) stage = 4;
+      else if (t >= 29.0) stage = 3;
+      else if (t >= 17.5) stage = 2;
+      else if (t >= 9.5) stage = 1;
+      pills.forEach((p, idx) => p.classList.toggle("on", idx === stage));
+      document.getElementById("chTitle").textContent = titles[stage];
+
+      // Smooth cross-dissolve between Chapter 1 (0..17.5), Chapter 2 (17.5..29.5), Chapter 3 (29.5..43.5)
+      const o1 = Math.min(D.seg(t, 0.0, 0.7), 1 - D.seg(t, 16.8, 17.6));
+      const o2 = Math.min(D.seg(t, 17.0, 17.8), 1 - D.seg(t, 28.8, 29.6));
+      const o3 = D.seg(t, 29.0, 29.8);
+      document.getElementById("ch1").style.opacity = o1.toFixed(3);
+      document.getElementById("ch2").style.opacity = o2.toFixed(3);
+      document.getElementById("ch3").style.opacity = o3.toFixed(3);
+
+      // Chapter 1 telemetry packet animations
+      if (o1 > 0.01) {
+        D.setStrokeDraw(p12a, 130, D.seg(t, 0.4, 1.5));
+        D.setStrokeDraw(p23a, 130, D.seg(t, 1.2, 2.3));
+        D.setStrokeDraw(p34a, 140, D.seg(t, 2.0, 3.1));
+        D.setStrokeDraw(p3redisa, 105, D.seg(t, 8.5, 9.8));
+
+        const cycle = (t * 0.65) % 1;
+        document.getElementById("pktA1").setAttribute("cx", D.lerp(300, 430, cycle).toFixed(1));
+        document.getElementById("pktA1").setAttribute("cy", "175");
+        document.getElementById("pktA2").setAttribute("cx", D.lerp(710, 840, (cycle + 0.3) % 1).toFixed(1));
+        document.getElementById("pktA2").setAttribute("cy", "175");
+        document.getElementById("pktA3").setAttribute("cx", D.lerp(1140, 1280, (cycle + 0.6) % 1).toFixed(1));
+        document.getElementById("pktA3").setAttribute("cy", "175");
+        document.getElementById("pktRed").setAttribute("cx", "990");
+        document.getElementById("pktRed").setAttribute("cy", D.lerp(255, 360, cycle).toFixed(1));
+
+        // Redis Cache hit pulse from t=9.5..17s
+        const hitP = D.seg(t, 9.5, 17.5);
+        const hPt = D.pointAlong(document.getElementById("predisStu"), (t * 0.5) % 1);
+        document.getElementById("pktHit").setAttribute("cx", hPt.x.toFixed(1));
+        document.getElementById("pktHit").setAttribute("cy", hPt.y.toFixed(1));
+        document.getElementById("pktHit").setAttribute("opacity", hitP > 0 ? "1" : "0");
+
+        // Move bus cleanly along mini map
+        const bPos = D.easeInOutCubic(D.seg(t, 1.0, 16.5));
+        const bp = D.pointAlong(miniPath, bPos);
+        document.getElementById("miniBus").setAttribute("transform", `translate(${bp.x.toFixed(1)}, ${bp.y.toFixed(1)})`);
+        const mp = (t * 0.9) % 1;
+        document.getElementById("mapPulse").setAttribute("cx", bp.x.toFixed(1));
+        document.getElementById("mapPulse").setAttribute("cy", bp.y.toFixed(1));
+        document.getElementById("mapPulse").setAttribute("r", (10 + mp * 18).toFixed(1));
+        document.getElementById("mapPulse").setAttribute("opacity", (1 - mp).toFixed(3));
+      }
+
+      // Chapter 2 Dijkstra edge-by-edge unlock
+      if (o2 > 0.01) {
+        const dt = t - 17.5;
+        ["dEdge0", "dEdge1", "dEdge2", "dEdge3"].forEach((id, i) => {
+          const el = document.getElementById(id);
+          const length = Math.hypot(el.x2.baseVal.value - el.x1.baseVal.value, el.y2.baseVal.value - el.y1.baseVal.value);
+          D.setStrokeDraw(el, length, D.seg(dt, 0.8 + i * 1.1, 1.9 + i * 1.1));
+        });
+      }
+
+      // Chapter 3 Attendance Lock gauge transition (OPEN -> LOCKED at <= 10 min)
+      if (o3 > 0.01) {
+        const lt = t - 29.5;
+        const pGauge = D.easeInOutCubic(D.seg(lt, 1.2, 6.2));
+        const kx = D.lerp(160, 620, pGauge); // crosses x=492 (10 min threshold) around lt=4.4s
+        document.getElementById("gaugeKnob").setAttribute("transform", `translate(${kx.toFixed(1)}, 193)`);
+
+        const etaVal = Math.round(D.lerp(16, 7, pGauge));
+        const isLocked = etaVal <= 10;
+        document.getElementById("lockEtaBig").textContent = `Stop ETA: ${etaVal} min`;
+
+        const rect = document.getElementById("lockCardRect");
+        const pill = document.getElementById("lockPillRect");
+        const pillTxt = document.getElementById("lockPillText");
+        const subTxt = document.getElementById("lockSub");
+        if (isLocked) {
+          rect.setAttribute("fill", "#261017");
+          rect.setAttribute("stroke", "#F43F5E");
+          pill.setAttribute("fill", "#F43F5E");
+          pillTxt.setAttribute("fill", "#FFFFFF");
+          pillTxt.textContent = "LOCKED";
+          subTxt.textContent = "is_locked = 1 in SQLite · Attendance buttons frozen";
+        } else {
+          rect.setAttribute("fill", "#0B231C");
+          rect.setAttribute("stroke", "#10B981");
+          pill.setAttribute("fill", "#10B981");
+          pillTxt.setAttribute("fill", "#070B14");
+          pillTxt.textContent = "OPEN";
+          subTxt.textContent = "Students may confirm Present or Absent normally";
+        }
+      }
+    };
+    window.setTime(0);
+  </script>
+</body>
+</html>

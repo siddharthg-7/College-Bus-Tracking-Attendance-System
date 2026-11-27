@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="common.css" />
+  <style>
+    .stage {
+      position: relative;
+      z-index: 2;
+      padding: 68px 104px 140px 104px;
+      height: 1080px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .hub-wrap {
+      position: relative;
+      width: 1712px;
+      height: 670px;
+      margin-top: 24px;
+    }
+    .role-card {
+      position: absolute;
+      width: 470px;
+      padding: 26px 28px;
+      top: 240px;
+    }
+    .role-card ul {
+      margin-top: 14px;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      color: #CBD5E1;
+      font-size: 17px;
+      font-weight: 500;
+    }
+    .hub-center {
+      position: absolute;
+      left: 616px;
+      top: 24px;
+      width: 480px;
+      padding: 20px 28px;
+      text-align: center;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1.5px solid #38BDF8;
+      border-radius: 16px;
+      box-shadow: 0 0 40px rgba(56, 189, 248, 0.14);
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="grid-bg"></div>
+    <div class="stage">
+      <div id="head" style="text-align:center;">
+        <div class="eyebrow emerald" style="margin-bottom:10px;">PROPOSED SOLUTION &nbsp;&middot;&nbsp; SYNCHRONIZED ARCHITECTURE</div>
+        <div class="headline">College Bus Tracking &amp; Attendance Management System</div>
+      </div>
+
+      <div class="hub-wrap">
+        <svg viewBox="0 0 1712 670" width="1712" height="670" style="position:absolute;inset:0;">
+          <path id="linkL" d="M 730 135 C 520 150, 290 160, 235 240" fill="none" stroke="#38BDF8" stroke-width="3"/>
+          <path id="linkM" d="M 856 142 L 856 240" fill="none" stroke="#2563EB" stroke-width="3"/>
+          <path id="linkR" d="M 982 135 C 1192 150, 1422 160, 1477 240" fill="none" stroke="#F59E0B" stroke-width="3"/>
+          <circle id="pktL" r="6" fill="#38BDF8"/>
+          <circle id="pktM" r="6" fill="#60A5FA"/>
+          <circle id="pktR" r="6" fill="#FBBF24"/>
+        </svg>
+
+        <div class="hub-center" id="hubCenter">
+          <div class="mono" style="font-size:13px;font-weight:700;color:#38BDF8;letter-spacing:0.12em;">REAL-TIME PLATFORM CORE</div>
+          <div style="font-size:24px;font-weight:800;margin-top:6px;">Socket.IO + Redis + SQLite</div>
+          <div style="font-size:15px;color:#94A3B8;margin-top:4px;">Synchronizing 13 campus routes live</div>
+        </div>
+
+        <div class="card role-card" id="role0" style="left:0;border-top:3px solid #38BDF8;">
+          <div class="eyebrow" style="margin-bottom:8px;">01 &nbsp;&middot;&nbsp; STUDENT</div>
+          <div style="font-size:26px;font-weight:700;">Rider Visibility</div>
+          <ul>
+            <li>View active buses on Leaflet map</li>
+            <li>Track live GPS coordinates</li>
+            <li>See dynamic stop arrival ETA</li>
+          </ul>
+        </div>
+
+        <div class="card role-card" id="role1" style="left:621px;border-top:3px solid #2563EB;">
+          <div class="eyebrow" style="color:#60A5FA;margin-bottom:8px;">02 &nbsp;&middot;&nbsp; DRIVER</div>
+          <div style="font-size:26px;font-weight:700;">Trip &amp; Telemetry</div>
+          <ul>
+            <li>Start &amp; manage scheduled trips</li>
+            <li>Stream smoothed GPS location</li>
+            <li>Inspect stop-wise manifest counts</li>
+          </ul>
+        </div>
+
+        <div class="card role-card" id="role2" style="left:1242px;border-top:3px solid #F59E0B;">
+          <div class="eyebrow amber" style="margin-bottom:8px;">03 &nbsp;&middot;&nbsp; ADMINISTRATOR</div>
+          <div style="font-size:26px;font-weight:700;">Fleet Oversight</div>
+          <ul>
+            <li>Monitor all 13 buses centrally</li>
+            <li>Audit real-time system logs</li>
+            <li>Analyze route &amp; attendance trends</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script>
+    const lPath = document.getElementById("linkL");
+    const mPath = document.getElementById("linkM");
+    const rPath = document.getElementById("linkR");
+    const lLen = lPath.getTotalLength();
+    const mLen = mPath.getTotalLength();
+    const rLen = rPath.getTotalLength();
+
+    window.setTime = function (t) {
+      const D = window.DM;
+      D.revealStyle(document.getElementById("head"), D.seg(t, 0.1, 0.9), 18);
+      D.revealStyle(document.getElementById("hubCenter"), D.seg(t, 0.4, 1.2), 18);
+      D.setStrokeDraw(lPath, lLen, D.seg(t, 0.9, 1.9));
+      D.setStrokeDraw(mPath, mLen, D.seg(t, 1.0, 2.0));
+      D.setStrokeDraw(rPath, rLen, D.seg(t, 1.1, 2.1));
+
+      D.revealStyle(document.getElementById("role0"), D.seg(t, 1.2, 2.1), 22);
+      D.revealStyle(document.getElementById("role1"), D.seg(t, 1.7, 2.6), 22);
+      D.revealStyle(document.getElementById("role2"), D.seg(t, 2.2, 3.1), 22);
+
+      const flow = (t * 0.75) % 1;
+      const pL = D.pointAlong(lPath, flow);
+      const pM = D.pointAlong(mPath, flow);
+      const pR = D.pointAlong(rPath, flow);
+      document.getElementById("pktL").setAttribute("cx", pL.x.toFixed(1));
+      document.getElementById("pktL").setAttribute("cy", pL.y.toFixed(1));
+      document.getElementById("pktM").setAttribute("cx", pM.x.toFixed(1));
+      document.getElementById("pktM").setAttribute("cy", pM.y.toFixed(1));
+      document.getElementById("pktR").setAttribute("cx", pR.x.toFixed(1));
+      document.getElementById("pktR").setAttribute("cy", pR.y.toFixed(1));
+    };
+    window.setTime(0);
+  </script>
+</body>
+</html>

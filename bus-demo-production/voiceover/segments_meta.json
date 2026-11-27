@@ -1,0 +1,83 @@
+[
+  {
+    "scene": 1,
+    "label": "Professional opening",
+    "start": 0.0,
+    "end": 12.0,
+    "speech_start": 0.65,
+    "speech_duration": 9.427,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\bus-demo-production\\voiceover\\segments\\scene_01.wav"
+  },
+  {
+    "scene": 2,
+    "label": "Problem statement",
+    "start": 12.0,
+    "end": 27.0,
+    "speech_start": 12.65,
+    "speech_duration": 12.295,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\bus-demo-production\\voiceover\\segments\\scene_02.wav"
+  },
+  {
+    "scene": 3,
+    "label": "Student dashboard",
+    "start": 27.0,
+    "end": 52.0,
+    "speech_start": 27.65,
+    "speech_duration": 14.838,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\bus-demo-production\\voiceover\\segments\\scene_03.wav"
+  },
+  {
+    "scene": 4,
+    "label": "Driver dashboard",
+    "start": 52.0,
+    "end": 77.0,
+    "speech_start": 52.65,
+    "speech_duration": 16.974,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\bus-demo-production\\voiceover\\segments\\scene_04.wav"
+  },
+  {
+    "scene": 5,
+    "label": "Real-time GPS and ETA",
+    "start": 77.0,
+    "end": 102.0,
+    "speech_start": 77.65,
+    "speech_duration": 15.732,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\bus-demo-production\\voiceover\\segments\\scene_05.wav"
+  },
+  {
+    "scene": 6,
+    "label": "Attendance workflow",
+    "start": 102.0,
+    "end": 122.0,
+    "speech_start": 102.65,
+    "speech_duration": 15.673,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\bus-demo-production\\voiceover\\segments\\scene_06.wav"
+  },
+  {
+    "scene": 7,
+    "label": "Admin dashboard",
+    "start": 122.0,
+    "end": 142.0,
+    "speech_start": 122.65,
+    "speech_duration": 14.791,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\bus-demo-production\\voiceover\\segments\\scene_07.wav"
+  },
+  {
+    "scene": 8,
+    "label": "Technical architecture",
+    "start": 142.0,
+    "end": 165.0,
+    "speech_start": 142.65,
+    "speech_duration": 15.569,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\bus-demo-production\\voiceover\\segments\\scene_08.wav"
+  },
+  {
+    "scene": 9,
+    "label": "Closing",
+    "start": 165.0,
+    "end": 180.0,
+    "speech_start": 165.65,
+    "speech_duration": 9.009,
+    "wav": "C:\\project-self-1\\real-time-bustracker\\bus-demo-production\\voiceover\\segments\\scene_09.wav"
+  }
+]

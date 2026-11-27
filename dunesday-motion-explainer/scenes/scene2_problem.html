@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="common.css" />
+  <style>
+    .stage {
+      position: relative;
+      z-index: 2;
+      padding: 64px 104px 140px 104px;
+      height: 1080px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .header-box { max-width: 1180px; }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1080px 588px;
+      gap: 44px;
+      flex: 1;
+    }
+    .map-panel {
+      position: relative;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .panel-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #1E293B;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #94A3B8;
+    }
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .diag-card {
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .diag-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .diag-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #F8FAFC;
+    }
+    .diag-sub {
+      font-size: 16px;
+      line-height: 1.42;
+      color: #94A3B8;
+    }
+    .bridge-bar {
+      margin-top: auto;
+      padding: 18px 22px;
+      border-radius: 12px;
+      border: 1.5px solid #10B981;
+      background: rgba(16, 185, 129, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #6EE7B7;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="grid-bg"></div>
+    <div class="stage">
+      <div class="header-box" id="header">
+        <div class="eyebrow rose" style="margin-bottom:10px;">THE CAMPUS PROBLEM &nbsp;&middot;&nbsp; WHY DISCONNECTED TRANSIT BREAKS DOWN</div>
+        <div class="headline">Unseen Delays, Fragile Registers &amp; Blind Coordination</div>
+      </div>
+
+      <div class="main-grid">
+        <div class="card map-panel" id="mapPanel">
+          <div class="panel-bar">
+            <span>SIMULATED CAMPUS CORRIDOR</span>
+            <span id="statusBadge" class="pill" style="color:#FBBF24;border-color:rgba(245,158,11,0.4);">NORMAL SCHEDULE</span>
+          </div>
+
+          <svg viewBox="0 0 1024 560" width="1024" height="560">
+            <defs>
+              <linearGradient id="congGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.1"/>
+                <stop offset="50%" stop-color="#F43F5E" stop-opacity="0.5"/>
+                <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.1"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Subtle map contour background lines -->
+            <g stroke="#1E293B" stroke-width="1" opacity="0.6">
+              <line x1="0" y1="140" x2="1024" y2="140"/>
+              <line x1="0" y1="300" x2="1024" y2="300"/>
+              <line x1="0" y1="450" x2="1024" y2="450"/>
+              <line x1="220" y1="0" x2="220" y2="560"/>
+              <line x1="540" y1="0" x2="540" y2="560"/>
+              <line x1="840" y1="0" x2="840" y2="560"/>
+            </g>
+
+            <!-- Static Timetable Card vs Live Clock -->
+            <g id="timetableGroup" transform="translate(28, 22)">
+              <rect width="290" height="114" rx="10" fill="#0B1221" stroke="#334155" stroke-width="1.5"/>
+              <text x="18" y="28" fill="#94A3B8" font-size="12" font-weight="700" letter-spacing="1.5">PRINTED TIMETABLE</text>
+              <text x="18" y="60" fill="#E2E8F0" font-size="24" font-weight="700">STOP 3 ETA: 07:45</text>
+              <text id="clockMismatch" x="18" y="92" fill="#FB7185" font-size="14" font-weight="600">STATIC SCHEDULE (FROZEN)</text>
+            </g>
+
+            <!-- Live Uncertain ETA Readout -->
+            <g id="uncertainEtaGroup" transform="translate(700, 22)">
+              <rect width="296" height="114" rx="10" fill="#18121E" stroke="#F43F5E" stroke-opacity="0.55" stroke-width="1.5"/>
+              <text x="18" y="28" fill="#FDA4AF" font-size="12" font-weight="700" letter-spacing="1.5">STUDENT STOP STATUS</text>
+              <text id="etaQuestion" x="18" y="62" fill="#FFF" font-size="25" font-weight="800">ETA: ? MIN DELAY</text>
+              <text id="waitText" x="18" y="92" fill="#94A3B8" font-size="14">No GPS feed reaching riders</text>
+            </g>
+
+            <!-- Main Route Corridor -->
+            <path id="corridorBase" d="M 90 365 C 210 365, 250 250, 380 250 C 510 250, 560 405, 700 405 C 810 405, 860 285, 945 285"
+              fill="none" stroke="#1E293B" stroke-width="12" stroke-linecap="round"/>
+            <path id="corridorActive" d="M 90 365 C 210 365, 250 250, 380 250 C 510 250, 560 405, 700 405 C 810 405, 860 285, 945 285"
+              fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="round"/>
+
+            <!-- Traffic Congestion Highlight Segment (Stop 2 -> Stop 3) -->
+            <g id="congZone" opacity="0">
+              <path d="M 380 250 C 510 250, 560 405, 620 405" fill="none" stroke="url(#congGrad)" stroke-width="26" stroke-linecap="round"/>
+              <rect x="405" y="185" width="174" height="32" rx="6" fill="#2A1219" stroke="#F43F5E" stroke-width="1.2"/>
+              <text x="492" y="206" text-anchor="middle" fill="#FDA4AF" font-size="13" font-weight="700">TRAFFIC BOTTLENECK</text>
+            </g>
+
+            <!-- Route Stops -->
+            <g>
+              <circle cx="90" cy="365" r="10" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/>
+              <text x="90" y="405" text-anchor="middle" fill="#CBD5E1" font-size="14" font-weight="600">Depot Start</text>
+
+              <circle cx="380" cy="250" r="10" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/>
+              <text x="380" y="290" text-anchor="middle" fill="#CBD5E1" font-size="14" font-weight="600">Stop 2</text>
+
+              <!-- Waiting Students Stop 3 -->
+              <circle id="waitRipple1" cx="700" cy="405" r="16" fill="none" stroke="#F59E0B" stroke-width="2" opacity="0"/>
+              <circle id="waitRipple2" cx="700" cy="405" r="28" fill="none" stroke="#F43F5E" stroke-width="1.5" opacity="0"/>
+              <circle cx="700" cy="405" r="12" fill="#0F172A" stroke="#F59E0B" stroke-width="3"/>
+              <text x="700" y="446" text-anchor="middle" fill="#FDE68A" font-size="15" font-weight="700">Pickup Stop (Waiting)</text>
+              <!-- Minimalist waiting student silhouettes -->
+              <g id="waitingPeople" transform="translate(664, 462)" opacity="0.9">
+                <circle cx="12" cy="8" r="5" fill="#94A3B8"/><path d="M5 24 C5 17, 19 17, 19 24" fill="#94A3B8"/>
+                <circle cx="34" cy="8" r="5" fill="#94A3B8"/><path d="M27 24 C27 17, 41 17, 41 24" fill="#94A3B8"/>
+                <circle cx="56" cy="8" r="5" fill="#F59E0B"/><path d="M49 24 C49 17, 63 17, 63 24" fill="#F59E0B"/>
+              </g>
+
+              <circle cx="945" cy="285" r="11" fill="#0F172A" stroke="#10B981" stroke-width="3"/>
+              <text x="945" y="325" text-anchor="middle" fill="#6EE7B7" font-size="14" font-weight="700">VNR VJIET</text>
+            </g>
+
+            <!-- Animated Bus Marker -->
+            <g id="busMarker" transform="translate(90, 365)">
+              <circle cx="0" cy="0" r="20" fill="#1E3A8A" stroke="#38BDF8" stroke-width="2.5"/>
+              <rect x="-10" y="-7" width="20" height="13" rx="3" fill="#F8FAFC"/>
+              <line x1="-10" y1="0" x2="10" y2="0" stroke="#1E3A8A" stroke-width="2"/>
+            </g>
+          </svg>
+
+          <div class="panel-bar" style="border-top:1px solid #1E293B;border-bottom:none;padding-top:14px;padding-bottom:0;">
+            <span>UNCONNECTED WORKFLOWS CAUSE WAIT ANXIETY</span>
+            <span class="mono" id="clockEl" style="color:#E2E8F0;">07:32 AM</span>
+          </div>
+        </div>
+
+        <div class="side-col">
+          <div class="card diag-card" id="card1">
+            <div class="diag-head">
+              <div class="diag-title">Static Schedules Fail</div>
+              <span class="pill" style="color:#FBBF24;">BLIND WAITS</span>
+            </div>
+            <div class="diag-sub">Printed arrival windows cannot adapt when morning highway traffic slows buses en route.</div>
+          </div>
+
+          <div class="card diag-card" id="card2">
+            <div class="diag-head">
+              <div class="diag-title">Manual Attendance Register</div>
+              <span class="pill" style="color:#FB7185;border-color:rgba(244,63,94,0.4);">POTENTIAL PROXY RISK</span>
+            </div>
+            <!-- Small SVG illustrating potential manual entry vulnerability -->
+            <svg viewBox="0 0 540 94" width="540" height="94">
+              <rect x="2" y="6" width="536" height="82" rx="8" fill="#0B1120" stroke="#334155"/>
+              <line x1="20" y1="34" x2="290" y2="34" stroke="#334155" stroke-width="2"/>
+              <line x1="20" y1="60" x2="260" y2="60" stroke="#334155" stroke-width="2"/>
+              <text x="315" y="38" fill="#10B981" font-size="13" font-weight="700">[P] Logged</text>
+              <g id="proxyPulse">
+                <rect x="310" y="48" width="212" height="28" rx="5" fill="#2A1219" stroke="#FB7185" stroke-width="1"/>
+                <text x="322" y="66" fill="#FDA4AF" font-size="12" font-weight="700">Unverified late / proxy gap</text>
+              </g>
+            </svg>
+            <div class="diag-sub">Paper sheets carry a potential vulnerability to proxy or unverified entries without stop proximity checks.</div>
+          </div>
+
+          <div class="card diag-card" id="card3">
+            <div class="diag-head">
+              <div class="diag-title">Fragmented Fleet Oversight</div>
+              <span class="pill" style="color:#94A3B8;">NO CENTRAL VIEW</span>
+            </div>
+            <div class="diag-sub">Drivers lack exact boarding counts ahead of stops; coordinators lack live fleet visibility.</div>
+          </div>
+
+          <div class="bridge-bar" id="bridgeBar">
+            <span>REQUIRED SHIFT</span>
+            <span>UNIFIED REAL-TIME TRACKING &amp; PROXIMITY LOCK &rarr;</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script>
+    const corridor = document.getElementById("corridorActive");
+    const totalLen = corridor.getTotalLength();
+
+    window.setTime = function (t) {
+      const D = window.DM;
+      D.revealStyle(document.getElementById("header"), D.seg(t, 0.2, 1.1), 18);
+      D.revealStyle(document.getElementById("mapPanel"), D.seg(t, 0.5, 1.5), 22);
+      D.setStrokeDraw(corridor, totalLen, D.seg(t, 0.8, 3.0));
+
+      // Bus travels smoothly 0 -> 0.40 cleanly, slows inside congestion (0.40 -> 0.56), stalls near Stop 2..3
+      let busPos = 0;
+      if (t < 8.5) {
+        busPos = D.lerp(0.0, 0.42, D.easeOutCubic(D.seg(t, 2.0, 8.5)));
+      } else {
+        busPos = D.lerp(0.42, 0.54, D.easeInOutCubic(D.seg(t, 8.5, 25.0)));
+      }
+      const pt = D.pointAlong(corridor, busPos);
+      document.getElementById("busMarker").setAttribute("transform", `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`);
+
+      // Congestion appears around t = 8.0s
+      const congOp = D.easeOutCubic(D.seg(t, 7.5, 9.5));
+      document.getElementById("congZone").setAttribute("opacity", congOp.toFixed(3));
+      const badge = document.getElementById("statusBadge");
+      if (t >= 8.5) {
+        badge.textContent = "DELAYED · TRAFFIC UNSEEN";
+        badge.style.color = "#FDA4AF";
+        badge.style.borderColor = "rgba(244,63,94,0.5)";
+      }
+
+      // Clock advances from 07:32 to 08:06 while printed timetable stays frozen at 07:45
+      const mins = Math.floor(D.lerp(32, 66, D.clamp01(t / 27.0)));
+      const hh = 7 + Math.floor(mins / 60);
+      const mm = mins % 60;
+      document.getElementById("clockEl").textContent = `0${hh}:${String(mm).padStart(2, "0")} AM`;
+
+      // Expanding uncertainty ripples around waiting stop after t=10s
+      const pulse = (t * 0.8) % 1;
+      const wp = D.seg(t, 10.0, 12.0);
+      document.getElementById("waitRipple1").setAttribute("r", (14 + pulse * 26).toFixed(1));
+      document.getElementById("waitRipple1").setAttribute("opacity", ((1 - pulse) * 0.85 * wp).toFixed(3));
+      const pulse2 = (t * 0.8 + 0.5) % 1;
+      document.getElementById("waitRipple2").setAttribute("r", (14 + pulse2 * 34).toFixed(1));
+      document.getElementById("waitRipple2").setAttribute("opacity", ((1 - pulse2) * 0.65 * wp).toFixed(3));
+
+      // Stagger right-column diagnostics cleanly with narration
+      D.revealStyle(document.getElementById("card1"), D.seg(t, 3.0, 4.2), 18);
+      D.revealStyle(document.getElementById("card2"), D.seg(t, 12.0, 13.5), 18);
+      D.revealStyle(document.getElementById("card3"), D.seg(t, 18.0, 19.5), 18);
+      D.revealStyle(document.getElementById("bridgeBar"), D.seg(t, 25.5, 27.2), 14);
+    };
+    window.setTime(0);
+  </script>
+</body>
+</html>

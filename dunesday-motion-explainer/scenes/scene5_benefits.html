@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="common.css" />
+  <style>
+    .stage {
+      position: relative;
+      z-index: 2;
+      padding: 60px 100px 140px 100px;
+      height: 1080px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .grid-body {
+      display: grid;
+      grid-template-columns: 790px 880px;
+      gap: 46px;
+      flex: 1;
+    }
+    .col-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .role-row {
+      padding: 22px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 24px 1fr;
+      align-items: center;
+      gap: 12px;
+      font-size: 15px;
+    }
+    .before {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(244, 63, 94, 0.08);
+      border: 1px solid rgba(244, 63, 94, 0.25);
+      color: #FDA4AF;
+    }
+    .after {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(16, 185, 129, 0.10);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6EE7B7;
+      font-weight: 600;
+    }
+    .fleet-card {
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="grid-bg"></div>
+    <div class="stage">
+      <div id="head">
+        <div class="eyebrow emerald" style="margin-bottom:8px;">BENEFITS &amp; SUSTAINABILITY &nbsp;&middot;&nbsp; VERIFIED OPERATIONAL IMPACT</div>
+        <div class="headline">Coordinated Campus Mobility Across All Stakeholders</div>
+      </div>
+
+      <div class="grid-body">
+        <div class="col-cards">
+          <div class="card role-row" id="r0">
+            <div class="eyebrow">FOR STUDENTS</div>
+            <div class="compare">
+              <div class="before">Blind stop waits &amp; static schedule anxiety</div>
+              <div style="text-align:center;color:#64748B;">&rarr;</div>
+              <div class="after">Live bus visibility &amp; clearer travel timing</div>
+            </div>
+          </div>
+
+          <div class="card role-row" id="r1">
+            <div class="eyebrow" style="color:#60A5FA;">FOR DRIVERS</div>
+            <div class="compare">
+              <div class="before">Uncertain pickup counts &amp; paper logs</div>
+              <div style="text-align:center;color:#64748B;">&rarr;</div>
+              <div class="after">Stop-level headcounts &amp; proximity lock</div>
+            </div>
+          </div>
+
+          <div class="card role-row" id="r2">
+            <div class="eyebrow amber">FOR ADMINISTRATORS</div>
+            <div class="compare">
+              <div class="before">Disconnected calls during route delays</div>
+              <div style="text-align:center;color:#64748B;">&rarr;</div>
+              <div class="after">Centralized 13-bus monitor &amp; audit logs</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card fleet-card" id="fleetCard">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1E293B;padding-bottom:14px;">
+            <span class="eyebrow emerald">COORDINATED CAMPUS FLEET NETWORK</span>
+            <span class="mono" style="font-size:14px;color:#CBD5E1;">13 ROUTES &rarr; VNR VJIET</span>
+          </div>
+
+          <svg viewBox="0 0 820 420" width="820" height="420">
+            <!-- Converging campus corridor lines -->
+            <path id="f0" d="M 70 80 C 240 80, 320 190, 440 210" fill="none" stroke="#38BDF8" stroke-width="3"/>
+            <path id="f1" d="M 60 215 L 440 210" fill="none" stroke="#10B981" stroke-width="3"/>
+            <path id="f2" d="M 85 350 C 240 350, 330 230, 440 210" fill="none" stroke="#60A5FA" stroke-width="3"/>
+            <path id="f3" d="M 755 95 C 620 95, 560 190, 440 210" fill="none" stroke="#38BDF8" stroke-width="3"/>
+            <path id="f4" d="M 745 335 C 610 335, 560 230, 440 210" fill="none" stroke="#F59E0B" stroke-width="3"/>
+
+            <!-- Campus Hub -->
+            <circle id="hubPulse" cx="440" cy="210" r="28" fill="none" stroke="#10B981" stroke-width="2" opacity="0.6"/>
+            <circle cx="440" cy="210" r="46" fill="#0B191C" stroke="#10B981" stroke-width="2.5"/>
+            <text x="440" y="206" text-anchor="middle" fill="#FFF" font-size="14" font-weight="800">VNR</text>
+            <text x="440" y="224" text-anchor="middle" fill="#6EE7B7" font-size="12" font-weight="700">VJIET</text>
+
+            <!-- Route Origins -->
+            <text x="70" y="62" fill="#94A3B8" font-size="13">Patancheru (R1)</text>
+            <text x="60" y="198" fill="#94A3B8" font-size="13">Miyapur (R2)</text>
+            <text x="85" y="382" fill="#94A3B8" font-size="13">LB Nagar (R3)</text>
+            <text x="755" y="76" text-anchor="end" fill="#94A3B8" font-size="13">ECIL (R10)</text>
+            <text x="745" y="366" text-anchor="end" fill="#94A3B8" font-size="13">Attapur (R6)</text>
+
+            <!-- Synchronized fleet buses -->
+            <circle id="fb0" r="7" fill="#FFF" stroke="#38BDF8" stroke-width="3"/>
+            <circle id="fb1" r="7" fill="#FFF" stroke="#10B981" stroke-width="3"/>
+            <circle id="fb2" r="7" fill="#FFF" stroke="#60A5FA" stroke-width="3"/>
+            <circle id="fb3" r="7" fill="#FFF" stroke="#38BDF8" stroke-width="3"/>
+            <circle id="fb4" r="7" fill="#FFF" stroke="#F59E0B" stroke-width="3"/>
+          </svg>
+
+          <div style="padding:14px 18px;border-radius:10px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);font-size:15px;color:#CBD5E1;">
+            Synchronizing schedules across existing routes can help reduce unnecessary roadside waiting and avoidable idle time.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script>
+    const paths = [0,1,2,3,4].map(i => document.getElementById("f" + i));
+    const lens = paths.map(p => p.getTotalLength());
+    window.setTime = function (t) {
+      const D = window.DM;
+      D.revealStyle(document.getElementById("head"), D.seg(t, 0.2, 1.0), 18);
+      D.revealStyle(document.getElementById("r0"), D.seg(t, 1.2, 2.2), 18);
+      D.revealStyle(document.getElementById("r1"), D.seg(t, 5.5, 6.5), 18);
+      D.revealStyle(document.getElementById("r2"), D.seg(t, 10.0, 11.0), 18);
+      D.revealStyle(document.getElementById("fleetCard"), D.seg(t, 11.2, 12.4), 22);
+
+      paths.forEach((p, idx) => {
+        D.setStrokeDraw(p, lens[idx], D.seg(t, 12.0 + idx * 0.3, 14.2 + idx * 0.3));
+        const busVis = D.seg(t, 14.6, 15.2);
+        const prog = (D.seg(t, 14.6, 29.5) + idx * 0.16) % 1;
+        const pt = D.pointAlong(p, prog);
+        const bus = document.getElementById("fb" + idx);
+        bus.setAttribute("cx", pt.x.toFixed(1));
+        bus.setAttribute("cy", pt.y.toFixed(1));
+        bus.setAttribute("opacity", busVis.toFixed(3));
+      });
+      const hp = (t * 0.7) % 1;
+      document.getElementById("hubPulse").setAttribute("r", (46 + hp * 24).toFixed(1));
+      document.getElementById("hubPulse").setAttribute("opacity", (1 - hp).toFixed(3));
+    };
+    window.setTime(0);
+  </script>
+</body>
+</html>

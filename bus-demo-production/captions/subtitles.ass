@@ -1,0 +1,52 @@
+[Script Info]
+Title: College Bus Tracking & Attendance Management System Demo
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Segoe UI Semibold,36,&H00F8FAFC,&H00F8FAFC,&H00090D16,&H9C090D16,0,0,0,0,100,100,0.4,0,4,10,0,2,180,180,38,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.65,0:00:04.56,Default,,0,0,0,,{\fad(130,110)}Welcome to the College Bus Tracking\Nand Attendance Management System,
+Dialogue: 0,0:00:04.56,0:00:08.68,Default,,0,0,0,,{\fad(130,110)}a unified platform for real-time campus\Ntransit visibility and automated,
+Dialogue: 0,0:00:08.68,0:00:10.08,Default,,0,0,0,,{\fad(130,110)}ETA-driven attendance.
+Dialogue: 0,0:00:12.65,0:00:15.85,Default,,0,0,0,,{\fad(130,110)}College commuters often face uncertain bus arrivals,
+Dialogue: 0,0:00:15.85,0:00:20.48,Default,,0,0,0,,{\fad(130,110)}zero live visibility, and manual attendance\Nworkflows prone to proxy entries.
+Dialogue: 0,0:00:20.48,0:00:22.89,Default,,0,0,0,,{\fad(130,110)}Our system connects drivers, students,
+Dialogue: 0,0:00:22.89,0:00:24.94,Default,,0,0,0,,{\fad(130,110)}and administrators in real time.
+Dialogue: 0,0:00:27.65,0:00:32.27,Default,,0,0,0,,{\fad(130,110)}Signing in as a student opens a dedicated\Ndashboard displaying the assigned route,
+Dialogue: 0,0:00:32.27,0:00:35.61,Default,,0,0,0,,{\fad(130,110)}bus number, stop details, and\Nlive estimated arrival time.
+Dialogue: 0,0:00:35.61,0:00:37.49,Default,,0,0,0,,{\fad(130,110)}On the interactive Leaflet map,
+Dialogue: 0,0:00:37.49,0:00:42.49,Default,,0,0,0,,{\fad(130,110)}students see every route stop and track their\Nbus position with smooth real-time updates.
+Dialogue: 0,0:00:52.65,0:00:57.37,Default,,0,0,0,,{\fad(130,110)}Next, the driver authenticates into the\NDriver Dashboard and initiates a trip.
+Dialogue: 0,0:00:57.37,0:01:00.25,Default,,0,0,0,,{\fad(130,110)}Once browser geolocation permission is active,
+Dialogue: 0,0:01:00.25,0:01:04.73,Default,,0,0,0,,{\fad(130,110)}our external GPS simulator streams\Nsequential coordinates along Route One,
+Dialogue: 0,0:01:04.73,0:01:08.30,Default,,0,0,0,,{\fad(130,110)}updating the driver telemetry,\Nstop-wise student manifest,
+Dialogue: 0,0:01:08.30,0:01:09.62,Default,,0,0,0,,{\fad(130,110)}and live route map.
+Dialogue: 0,0:01:17.65,0:01:20.33,Default,,0,0,0,,{\fad(130,110)}Here is the real-time pipeline side by side.
+Dialogue: 0,0:01:20.33,0:01:23.40,Default,,0,0,0,,{\fad(130,110)}As the simulated bus moves on the Driver Dashboard,
+Dialogue: 0,0:01:23.40,0:01:26.69,Default,,0,0,0,,{\fad(130,110)}coordinates pass through Socket.IO to the Node backend,
+Dialogue: 0,0:01:26.69,0:01:29.98,Default,,0,0,0,,{\fad(130,110)}cache in Redis, and broadcast to the Student Dashboard,
+Dialogue: 0,0:01:29.98,0:01:33.38,Default,,0,0,0,,{\fad(130,110)}driving smooth marker\Ninterpolation and live ETA updates.
+Dialogue: 0,0:01:42.65,0:01:45.68,Default,,0,0,0,,{\fad(130,110)}Attendance validation is tied directly to bus proximity.
+Dialogue: 0,0:01:45.68,0:01:48.26,Default,,0,0,0,,{\fad(130,110)}When the estimated arrival exceeds ten minutes,
+Dialogue: 0,0:01:48.26,0:01:50.44,Default,,0,0,0,,{\fad(130,110)}students can confirm they are boarding.
+Dialogue: 0,0:01:50.44,0:01:53.37,Default,,0,0,0,,{\fad(130,110)}As the bus approaches within the ten-minute threshold,
+Dialogue: 0,0:01:53.37,0:01:56.45,Default,,0,0,0,,{\fad(130,110)}the backend automatically\Nlocks attendance for that stop,
+Dialogue: 0,0:01:56.45,0:01:58.32,Default,,0,0,0,,{\fad(130,110)}preventing late or proxy entries.
+Dialogue: 0,0:02:02.65,0:02:07.71,Default,,0,0,0,,{\fad(130,110)}Administrators monitor all thirteen routes\Nand active buses from a centralized console.
+Dialogue: 0,0:02:07.71,0:02:11.10,Default,,0,0,0,,{\fad(130,110)}They can inspect live vehicle\Nlocations on the fleet map,
+Dialogue: 0,0:02:11.10,0:02:14.33,Default,,0,0,0,,{\fad(130,110)}review real-time trip status, audit system event logs,
+Dialogue: 0,0:02:14.33,0:02:17.44,Default,,0,0,0,,{\fad(130,110)}and analyze daily attendance and route distribution.
+Dialogue: 0,0:02:22.65,0:02:23.69,Default,,0,0,0,,{\fad(130,110)}Under the hood,
+Dialogue: 0,0:02:23.69,0:02:27.20,Default,,0,0,0,,{\fad(130,110)}a React and Vite frontend with\NLeaflet communicates over Express
+Dialogue: 0,0:02:27.20,0:02:30.98,Default,,0,0,0,,{\fad(130,110)}and Socket.IO with SQLite persistence\Nand Redis location caching.
+Dialogue: 0,0:02:30.98,0:02:35.15,Default,,0,0,0,,{\fad(130,110)}Stop-level ETAs are computed using\NDijkstra's shortest-path algorithm backed
+Dialogue: 0,0:02:35.15,0:02:38.22,Default,,0,0,0,,{\fad(130,110)}by a min-heap priority queue and Haversine distance.
+Dialogue: 0,0:02:45.65,0:02:50.48,Default,,0,0,0,,{\fad(130,110)}The College Bus Tracking and Attendance\NManagement System delivers real-time tracking,
+Dialogue: 0,0:02:50.48,0:02:54.66,Default,,0,0,0,,{\fad(130,110)}intelligent ETA calculation, and smarter\Ncampus transportation management.

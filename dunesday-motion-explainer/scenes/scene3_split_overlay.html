@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      background: transparent;
+      overflow: hidden;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    .topbar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 64px;
+      background: rgba(10, 13, 20, 0.96);
+      border-bottom: 1px solid #1E293B;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .side-head {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 28px;
+      color: #E2E8F0;
+      font-size: 16px;
+      font-weight: 500;
+    }
+    .badge {
+      padding: 6px 14px;
+      border-radius: 7px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #FFF;
+    }
+    .divider {
+      position: absolute;
+      top: 0; left: 959px;
+      width: 2px; height: 816px;
+      background: rgba(56, 189, 248, 0.65);
+    }
+    .pipeline {
+      position: absolute;
+      left: 140px;
+      right: 140px;
+      top: 824px;
+      height: 76px;
+      background: rgba(14, 19, 32, 0.94);
+      border: 1px solid #1E293B;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 36px;
+    }
+    .node {
+      padding: 9px 22px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #CBD5E1;
+      background: rgba(22, 29, 46, 0.95);
+      border: 1px solid #334155;
+      transition: all 0.15s;
+    }
+    .node.active {
+      color: #FFFFFF;
+      background: #2563EB;
+      border-color: #7DD3FC;
+      box-shadow: 0 0 20px rgba(37, 99, 235, 0.45);
+    }
+    .arr {
+      flex: 1;
+      height: 2px;
+      margin: 0 14px;
+      background: #334155;
+      position: relative;
+    }
+    .arr.lit { background: #38BDF8; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="side-head">
+      <span class="badge" style="background:#2563EB;">DRIVER</span>
+      <span>Enhanced Kalman GPS Telemetry &nbsp;&middot;&nbsp; Route R1</span>
+    </div>
+    <div class="side-head" style="border-left:1px solid #1E293B;">
+      <span class="badge" style="background:#10B981;">STUDENT</span>
+      <span>Live Socket.IO Sync &nbsp;&middot;&nbsp; Dynamic Map &amp; ETA</span>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="pipeline">
+    <div class="node" id="n0">DRIVER GPS + KALMAN</div>
+    <div class="arr" id="a0"></div>
+    <div class="node" id="n1">EXPRESS + SOCKET.IO</div>
+    <div class="arr" id="a1"></div>
+    <div class="node" id="n2">REDIS CACHE (600s)</div>
+    <div class="arr" id="a2"></div>
+    <div class="node" id="n3">STUDENT DASHBOARD</div>
+  </div>
+  <script>
+    window.setTime = function (t) {
+      const idx = Math.floor((t / 6.8) * 4) % 4;
+      for (let i = 0; i < 4; i++) {
+        document.getElementById("n" + i).classList.toggle("active", i === idx);
+        if (i < 3) document.getElementById("a" + i).classList.toggle("lit", i <= idx);
+      }
+    };
+    window.setTime(0);
+  </script>
+</body>
+</html>

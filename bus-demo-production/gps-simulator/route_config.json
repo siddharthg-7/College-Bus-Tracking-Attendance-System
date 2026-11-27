@@ -1,0 +1,58 @@
+{
+  "route_id": "R1",
+  "route_name": "Patancheru to VNR VJIET",
+  "bus_number": "TS-08-VNR-R1",
+  "demo_driver": {
+    "username": "driver1",
+    "password": "password123"
+  },
+  "demo_student": {
+    "username": "student52",
+    "password": "password123",
+    "assigned_stop": "Chandanagar"
+  },
+  "simulation_defaults": {
+    "speed_mps": 27.0,
+    "update_interval_sec": 1.2,
+    "accuracy_meters": 4.0,
+    "loop": false
+  },
+  "stops": [
+    {
+      "sequence_order": 1,
+      "name": "Patancheru",
+      "latitude": 17.5287,
+      "longitude": 78.2667
+    },
+    {
+      "sequence_order": 2,
+      "name": "Beeramguda Kaman",
+      "latitude": 17.5181,
+      "longitude": 78.2911
+    },
+    {
+      "sequence_order": 3,
+      "name": "BHEL",
+      "latitude": 17.4891,
+      "longitude": 78.2989
+    },
+    {
+      "sequence_order": 4,
+      "name": "Chandanagar",
+      "latitude": 17.4932,
+      "longitude": 78.3396
+    },
+    {
+      "sequence_order": 5,
+      "name": "Miyapur",
+      "latitude": 17.4948,
+      "longitude": 78.3489
+    },
+    {
+      "sequence_order": 6,
+      "name": "VNR VJIET",
+      "latitude": 17.5387,
+      "longitude": 78.3853
+    }
+  ]
+}

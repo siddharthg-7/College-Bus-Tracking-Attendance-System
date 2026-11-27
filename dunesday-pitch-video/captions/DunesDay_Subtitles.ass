@@ -1,0 +1,61 @@
+[Script Info]
+Title: Team DunesDay Pitch Video
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Segoe UI Semibold,35,&H00F8FAFC,&H00F8FAFC,&H00090D16,&H9C090D16,0,0,0,0,100,100,0.4,0,4,10,0,2,180,180,36,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.65,0:00:03.47,Default,,0,0,0,,{\fad(130,110)}Representing VNR VJIET, we are Team DunesDay,
+Dialogue: 0,0:00:03.47,0:00:04.22,Default,,0,0,0,,{\fad(130,110)}led by G.
+Dialogue: 0,0:00:04.22,0:00:06.86,Default,,0,0,0,,{\fad(130,110)}Siddharth alongside Gampa Sathwik, Vikram,
+Dialogue: 0,0:00:06.86,0:00:09.74,Default,,0,0,0,,{\fad(130,110)}Blessy Karen, Geethika, Vidhatri, and Deeksha.
+Dialogue: 0,0:00:09.74,0:00:14.40,Default,,0,0,0,,{\fad(130,110)}Together, we built the College Bus\NTracking and Attendance Management System.
+Dialogue: 0,0:00:16.65,0:00:18.99,Default,,0,0,0,,{\fad(130,110)}Every day, commuting students, drivers,
+Dialogue: 0,0:00:18.99,0:00:23.06,Default,,0,0,0,,{\fad(130,110)}and campus transport coordinators\Nface the same operational disconnect.
+Dialogue: 0,0:00:23.06,0:00:26.05,Default,,0,0,0,,{\fad(130,110)}Students wait at stops with no live bus visibility,
+Dialogue: 0,0:00:26.05,0:00:29.47,Default,,0,0,0,,{\fad(130,110)}relying on static schedules\Nthat fail under traffic delays.
+Dialogue: 0,0:00:29.47,0:00:33.06,Default,,0,0,0,,{\fad(130,110)}Meanwhile, paper attendance logs\Nremain open to proxy entries,
+Dialogue: 0,0:00:33.06,0:00:38.93,Default,,0,0,0,,{\fad(130,110)}leaving drivers without accurate stop headcounts and\Nadministrators without centralized fleet oversight.
+Dialogue: 0,0:00:38.93,0:00:41.75,Default,,0,0,0,,{\fad(130,110)}Left unsolved, campus transit loses punctuality,
+Dialogue: 0,0:00:41.75,0:00:42.95,Default,,0,0,0,,{\fad(130,110)}safety, and trust.
+Dialogue: 0,0:00:44.65,0:00:47.22,Default,,0,0,0,,{\fad(130,110)}Our working platform solves this end to end.
+Dialogue: 0,0:00:47.22,0:00:50.60,Default,,0,0,0,,{\fad(130,110)}On the Student Dashboard, riders\Nview their assigned route,
+Dialogue: 0,0:00:50.60,0:00:52.37,Default,,0,0,0,,{\fad(130,110)}active bus, live Leaflet map,
+Dialogue: 0,0:00:52.37,0:00:53.44,Default,,0,0,0,,{\fad(130,110)}and dynamic ETA.
+Dialogue: 0,0:00:53.44,0:00:55.05,Default,,0,0,0,,{\fad(130,110)}From the Driver Dashboard,
+Dialogue: 0,0:00:55.05,0:00:59.98,Default,,0,0,0,,{\fad(130,110)}starting a trip streams live GPS coordinates\Nand updates the stop-wise student manifest.
+Dialogue: 0,0:00:59.98,0:01:01.16,Default,,0,0,0,,{\fad(130,110)}Seen side by side,
+Dialogue: 0,0:01:01.16,0:01:05.83,Default,,0,0,0,,{\fad(130,110)}every movement on the driver console updates\Nthe student map smoothly in real time.
+Dialogue: 0,0:01:05.83,0:01:09.53,Default,,0,0,0,,{\fad(130,110)}Students confirm boarding while\Nthe bus is over ten minutes away,
+Dialogue: 0,0:01:09.53,0:01:12.21,Default,,0,0,0,,{\fad(130,110)}and once the bus enters the ten-minute window,
+Dialogue: 0,0:01:12.21,0:01:14.08,Default,,0,0,0,,{\fad(130,110)}attendance locks automatically.
+Dialogue: 0,0:01:14.08,0:01:16.93,Default,,0,0,0,,{\fad(130,110)}Administrators monitor all thirteen active buses,
+Dialogue: 0,0:01:16.93,0:01:20.30,Default,,0,0,0,,{\fad(130,110)}system logs, and daily attendance\Nfrom one central console.
+Dialogue: 0,0:01:26.65,0:01:27.66,Default,,0,0,0,,{\fad(130,110)}Under the hood,
+Dialogue: 0,0:01:27.66,0:01:30.16,Default,,0,0,0,,{\fad(130,110)}a React and Vite frontend with Leaflet connects
+Dialogue: 0,0:01:30.16,0:01:32.87,Default,,0,0,0,,{\fad(130,110)}to a Node.js and Express server over Socket.IO,
+Dialogue: 0,0:01:32.87,0:01:36.53,Default,,0,0,0,,{\fad(130,110)}backed by SQLite storage and Redis\Ncaching for instant map loads.
+Dialogue: 0,0:01:36.53,0:01:41.84,Default,,0,0,0,,{\fad(130,110)}Driver GPS telemetry flows through Socket.IO and\NRedis directly to connected student dashboards.
+Dialogue: 0,0:01:41.84,0:01:45.24,Default,,0,0,0,,{\fad(130,110)}Separately, our routing engine\Nmodels each route as a graph,
+Dialogue: 0,0:01:45.24,0:01:49.76,Default,,0,0,0,,{\fad(130,110)}using Dijkstra's shortest-path algorithm\Nwith a min-heap priority queue and Haversine
+Dialogue: 0,0:01:49.76,0:01:53.58,Default,,0,0,0,,{\fad(130,110)}distance to compute ETAs and trigger\Nthe ten-minute attendance lock.
+Dialogue: 0,0:01:53.58,0:01:56.56,Default,,0,0,0,,{\fad(130,110)}Rather than claiming artificial intelligence models,
+Dialogue: 0,0:01:56.56,0:01:58.63,Default,,0,0,0,,{\fad(130,110)}our system relies on deterministic,
+Dialogue: 0,0:01:58.63,0:02:03.30,Default,,0,0,0,,{\fad(130,110)}verifiable algorithms and Kalman signal\Nsmoothing for dependable real-time accuracy.
+Dialogue: 0,0:02:04.65,0:02:07.23,Default,,0,0,0,,{\fad(130,110)}This translates into clear everyday impact.
+Dialogue: 0,0:02:07.23,0:02:11.84,Default,,0,0,0,,{\fad(130,110)}Students gain reliable arrival visibility\Nand less uncertainty at pickup points.
+Dialogue: 0,0:02:11.84,0:02:17.92,Default,,0,0,0,,{\fad(130,110)}Drivers gain accurate boarding headcounts before reaching\Neach stop and an accountable attendance workflow.
+Dialogue: 0,0:02:17.92,0:02:21.93,Default,,0,0,0,,{\fad(130,110)}Administrators gain centralized\Nfleet monitoring and route analytics.
+Dialogue: 0,0:02:21.93,0:02:26.10,Default,,0,0,0,,{\fad(130,110)}Across the campus, better coordination\Nhelps reduce unnecessary waiting,
+Dialogue: 0,0:02:26.10,0:02:29.11,Default,,0,0,0,,{\fad(130,110)}avoidable vehicle idling, and underutilized routes.
+Dialogue: 0,0:02:34.65,0:02:36.82,Default,,0,0,0,,{\fad(130,110)}We are Team DunesDay from VNR VJIET.
+Dialogue: 0,0:02:36.82,0:02:38.34,Default,,0,0,0,,{\fad(130,110)}Smarter Campus Mobility.
+Dialogue: 0,0:02:38.34,0:02:39.54,Default,,0,0,0,,{\fad(130,110)}Better Visibility.
+Dialogue: 0,0:02:39.54,0:02:41.22,Default,,0,0,0,,{\fad(130,110)}Accountable Transportation.
