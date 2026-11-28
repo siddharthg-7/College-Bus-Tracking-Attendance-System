@@ -1,0 +1,8 @@
+file '01_morning_hook_padded.wav'
+file '02_transportation_problems_padded.wav'
+file '03_product_transformation_padded.wav'
+file '04_3d_bus_journey_padded.wav'
+file '05_student_experience_padded.wav'
+file '06_smart_attendance_padded.wav'
+file '07_connected_college_padded.wav'
+file '08_cinematic_closing_padded.wav'

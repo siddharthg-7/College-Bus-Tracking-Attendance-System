@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px; height: 1080px; overflow: hidden;
+    background: #0b1120;
+    font-family: 'Roboto', 'Helvetica Neue', 'Segoe UI', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #gl { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, transparent 60%, rgba(5, 10, 22, 0.36) 100%);
+  }
+
+  .hud-top { position: absolute; top: 52px; left: 72px; z-index: 10; pointer-events: none; max-width: 820px; }
+  .world-pill {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 8px 18px; border-radius: 999px;
+    background: rgba(15, 23, 42, 0.80); backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #f8fafc; font-size: 16px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .world-dot { width: 8px; height: 8px; border-radius: 50%; background: #38bdf8; }
+  .hero-title {
+    margin-top: 14px; font-size: 50px; font-weight: 900; color: #ffffff;
+    line-height: 1.08; letter-spacing: -0.025em;
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.48);
+  }
+  .hero-sub {
+    margin-top: 10px; font-size: 21px; font-weight: 500; color: rgba(248, 250, 252, 0.92);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Scene 02 Problem Cards */
+  .prob-stack {
+    position: absolute; right: 72px; top: 200px; width: 470px;
+    display: flex; flex-direction: column; gap: 18px; z-index: 10; opacity: 0;
+  }
+  .prob-item {
+    padding: 22px 26px; border-radius: 18px;
+    background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px);
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.16);
+    color: #0f172a;
+  }
+  .prob-item h3 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+  .prob-item p { font-size: 16px; color: #475569; line-height: 1.4; }
+
+  /* 3D Map Pins */
+  .pin-tag {
+    position: absolute; z-index: 8; pointer-events: none;
+    transform: translate(-50%, -100%);
+    padding: 8px 15px; border-radius: 10px;
+    background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(10px);
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    color: #f8fafc; font-size: 16px; font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    white-space: nowrap; opacity: 0;
+  }
+  .pin-tag span { color: #38bdf8; margin-left: 6px; }
+
+  /* Scene 05-07 Product Frame (inner screen: x=1016, y=177, w=840, h=698) */
+  .product-frame {
+    position: absolute; right: 64px; top: 135px; width: 840px; height: 740px;
+    border-radius: 20px; background: #0f172a;
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.55);
+    overflow: hidden; z-index: 12;
+    opacity: 0;
+  }
+  .pf-bar {
+    height: 42px; background: #1e293b; border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+  }
+  .pf-dots { display: flex; gap: 7px; }
+  .pf-dots i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+  .pf-title { font-size: 14px; font-weight: 700; color: #e2e8f0; }
+
+  /* Scene 06 10-Min Lock Badge on left */
+  .lock-hud {
+    position: absolute; left: 72px; bottom: 130px; width: 480px;
+    padding: 20px 24px; border-radius: 18px;
+    background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #f8fafc; z-index: 10; opacity: 0;
+  }
+  .lock-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .lock-pill { padding: 5px 14px; border-radius: 999px; font-size: 14px; font-weight: 800; }
+  .lock-track { width: 100%; height: 10px; border-radius: 999px; background: rgba(148,163,184,0.22); overflow: hidden; }
+  .lock-fill { height: 100%; background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444); }
+
+  /* Scene 08 Closing Center Lockup */
+  .closing-lockup {
+    position: absolute; top: 90px; left: 0; right: 0; text-align: center; z-index: 15; opacity: 0;
+  }
+  .closing-title {
+    font-size: 62px; font-weight: 900; color: #ffffff; line-height: 1.1; letter-spacing: -0.025em;
+    text-shadow: 0 6px 28px rgba(0, 0, 0, 0.45);
+  }
+  .closing-pills { margin-top: 22px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  .closing-pills span {
+    padding: 10px 20px; border-radius: 999px; font-size: 17px; font-weight: 700;
+    background: rgba(15, 23, 42, 0.82); border: 1px solid rgba(255, 255, 255, 0.22); color: #f8fafc;
+  }
+</style>
+</head>
+<body>
+<canvas id="gl" width="1920" height="1080"></canvas>
+<div class="vignette"></div>
+
+<div class="hud-top" id="hudTop">
+  <div class="world-pill"><span class="world-dot"></span> <span id="wLabel">World 1 • Real World</span></div>
+  <div class="hero-title" id="hTitle">Every morning begins<br/>at the stop.</div>
+  <div class="hero-sub" id="hSub">Waiting without live location or arrival certainty.</div>
+</div>
+
+<div class="prob-stack" id="probStack">
+  <div class="prob-item"><h3 style="color:#d97706;">No Live Arrival Time</h3><p>Students wait at stops guessing whether the bus is nearby or delayed.</p></div>
+  <div class="prob-item"><h3 style="color:#2563eb;">Disconnected Trips</h3><p>Drivers and transport teams lack shared real-time visibility.</p></div>
+  <div class="prob-item"><h3 style="color:#dc2626;">Manual Paper Attendance</h3><p>Paper rosters invite manual errors and proxy-attendance risk.</p></div>
+</div>
+
+<div class="pin-tag" id="pinFilter">GPS + IMU <span>Kalman Filtered</span></div>
+<div class="pin-tag" id="pinStop2">Stop 2 • Dijkstra ETA <span>4 min</span></div>
+<div class="pin-tag" id="pinCampus" style="border-color:rgba(16,185,129,0.65);">Campus Gate <span style="color:#34d399;">Destination</span></div>
+
+<div class="lock-hud" id="lockHud">
+  <div class="lock-row">
+    <span style="font-size:18px; font-weight:800;">10-Min Attendance Lock</span>
+    <span class="lock-pill" id="lockPill">OPEN • 06:30</span>
+  </div>
+  <div class="lock-track"><div class="lock-fill" id="lockFill" style="width:65%;"></div></div>
+</div>
+
+<div class="product-frame" id="pFrame">
+  <div class="pf-bar">
+    <div class="pf-dots"><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#10b981"></i></div>
+    <div class="pf-title" id="pfTitle">Live Product • Student Dashboard</div>
+    <div style="width:40px"></div>
+  </div>
+  <div style="width:840px; height:698px; background:#020617;"></div>
+</div>
+
+<div class="closing-lockup" id="closingLockup">
+  <div class="world-pill" style="margin-bottom:16px;"><span class="world-dot" style="background:#10b981;"></span> Live Campus Transit Platform</div>
+  <div class="closing-title">College Bus Tracking<br/>&amp; Attendance System</div>
+  <div class="closing-pills">
+    <span>React + Leaflet</span><span>Node.js + Socket.IO</span><span>Kalman + Dijkstra</span><span>Redis Cache</span><span>SQLite Auto-Lock</span>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/world_engine.js"></script>
+<script>
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => {
+  const t = clamp((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+
+const world = window.createCollegeCityWorld(document.getElementById('gl'));
+const stop2Pos = world.routeCurve.getPointAt(0.55);
+const campusPos = world.routeCurve.getPointAt(0.88);
+
+// Scene boundaries matching timeline.json (~144.27s)
+// 01: 0.00 -> 15.20 | 02: 15.20 -> 34.20 | 03: 34.20 -> 51.97 | 04: 51.97 -> 71.00
+// 05: 71.00 -> 89.13 | 06: 89.13 -> 108.33 | 07: 108.33 -> 127.07 | 08: 127.07 -> 144.27
+
+window.__setTime = function (t) {
+  // Bus travels continuously across the 144s film from 0.02 -> 0.96
+  const busU = clamp(0.02 + smoothstep(0.0, 142.0, t) * 0.94, 0.02, 0.96);
+  const pos = world.setBusAt(busU, t);
+
+  // Lighting mode: Daylight (0..34.2s) -> Connected Map Dusk (34.2..127.07s) -> Golden Campus Arrival (127.07..144.27s)
+  const toMap = smoothstep(33.5, 36.5, t);
+  const toDay = smoothstep(126.5, 130.0, t);
+  const w2Mode = toMap * (1 - toDay);
+  world.setMode(w2Mode);
+
+  // Camera Choreography across all 8 scenes (kept on +Z side, zero building occlusion!)
+  let camPos, lookAt;
+  if (t < 15.20) {
+    // 01. Morning Hook: intimate street diorama near stop & approaching bus
+    const p = smoothstep(0, 15.20, t);
+    camPos = new THREE.Vector3(lerp(-20, -10, p), lerp(4.8, 6.2, p), lerp(23.5, 22.0, p));
+    lookAt = pos.clone().lerp(new THREE.Vector3(-12.5, 1.5, 14.0), 0.55);
+  } else if (t < 34.20) {
+    // 02. Transportation Problems: bus + stop on left, problem cards on right
+    const p = smoothstep(15.20, 34.20, t);
+    camPos = new THREE.Vector3(lerp(-10, -4, p), lerp(6.2, 8.8, p), lerp(22.0, 23.0, p));
+    lookAt = pos.clone().add(new THREE.Vector3(3.5, 1.0, 0));
+  } else if (t < 51.97) {
+    // 03. Product Transformation: pull up into Connected 3D College-City Map
+    const p = smoothstep(34.20, 51.97, t);
+    camPos = new THREE.Vector3(lerp(-4, 2, p), lerp(8.8, 19.5, p), lerp(23.0, 22.0, p));
+    lookAt = pos.clone().add(new THREE.Vector3(2.0, 0.6, -2.0));
+  } else if (t < 71.00) {
+    // 04. 3D Bus Journey: sweeping aerial tracking shot
+    const p = smoothstep(51.97, 71.00, t);
+    camPos = new THREE.Vector3(lerp(2, 12, p), lerp(19.5, 16.5, p), lerp(22.0, 17.5, p));
+    lookAt = pos.clone().add(new THREE.Vector3(2.5, 0.8, -1.5));
+  } else if (t < 127.07) {
+    // 05-07. Product World (Student, Attendance, Admin): keep 3D bus clearly visible on left half!
+    camPos = new THREE.Vector3(pos.x + 5.8, 9.2, pos.z + 15.8);
+    lookAt = pos.clone().add(new THREE.Vector3(5.2, 1.0, 0));
+  } else {
+    // 08. Cinematic Closing: sweeping campus-wide arrival shot
+    const p = smoothstep(127.07, 144.27, t);
+    camPos = new THREE.Vector3(lerp(pos.x + 5.8, 16.0, p), lerp(9.2, 22.0, p), lerp(pos.z + 15.8, 18.0, p));
+    lookAt = new THREE.Vector3(lerp(pos.x + 5.2, 20.0, p), 1.5, lerp(pos.z, -14.0, p));
+  }
+
+  world.camera.position.copy(camPos);
+  world.camera.lookAt(lookAt);
+  world.renderer.render(world.scene, world.camera);
+
+  // HUD Copy & Overlays
+  const hudTop = document.getElementById('hudTop');
+  const wLabel = document.getElementById('wLabel');
+  const hTitle = document.getElementById('hTitle');
+  const hSub = document.getElementById('hSub');
+  const probStack = document.getElementById('probStack');
+  const pFrame = document.getElementById('pFrame');
+  const pfTitle = document.getElementById('pfTitle');
+  const lockHud = document.getElementById('lockHud');
+  const closing = document.getElementById('closingLockup');
+
+  hudTop.style.opacity = t < 127.07 ? '1' : (1 - smoothstep(127.07, 128.5, t)).toFixed(2);
+  probStack.style.opacity = (smoothstep(15.5, 16.8, t) * (1 - smoothstep(33.2, 34.2, t))).toFixed(2);
+  closing.style.opacity = smoothstep(128.0, 130.5, t).toFixed(2);
+
+  // Product Frame visibility (Scenes 05, 06, 07: 71.00 -> 127.07)
+  const pfVis = smoothstep(71.00, 72.2, t) * (1 - smoothstep(126.0, 127.07, t));
+  pFrame.style.opacity = pfVis.toFixed(2);
+
+  if (t < 15.20) {
+    wLabel.textContent = '01 • Morning Hook';
+    hTitle.innerHTML = 'Every college morning<br/>begins at the stop.';
+    hSub.textContent = 'Waiting without live location or arrival certainty.';
+  } else if (t < 34.20) {
+    wLabel.textContent = '02 • The Transit Gap';
+    hTitle.innerHTML = 'Daily commutes<br/>run on guesswork.';
+    hSub.textContent = 'No live ETA, disconnected fleets, and manual paper rosters.';
+  } else if (t < 51.97) {
+    wLabel.textContent = '03 • Connected Transformation';
+    hTitle.innerHTML = 'Every campus bus,<br/>connected live.';
+    hSub.textContent = 'One tap starts real-time telemetry across the transit network.';
+  } else if (t < 71.00) {
+    wLabel.textContent = '04 • 3D Bus Journey';
+    hTitle.innerHTML = 'Kalman-smoothed GPS<br/>&amp; Dijkstra ETA.';
+    hSub.textContent = 'Accurate stop-by-stop arrival times computed continuously.';
+  } else if (t < 89.13) {
+    wLabel.textContent = '05 • Student Experience';
+    hTitle.innerHTML = 'Live map &amp; ETA<br/>on the student screen.';
+    hSub.textContent = 'Real WebSocket updates straight to Leaflet maps.';
+    pfTitle.textContent = 'Live Product • Student Dashboard & Real-Time Map';
+  } else if (t < 108.33) {
+    wLabel.textContent = '06 • Smart Attendance';
+    hTitle.innerHTML = 'One-tap boarding.<br/>10-minute auto-lock.';
+    hSub.textContent = 'SQLite locks attendance automatically 10 minutes after trip start.';
+    pfTitle.textContent = 'Live Product • Attendance Confirmation & Auto-Lock';
+  } else if (t < 127.07) {
+    wLabel.textContent = '07 • Connected College';
+    hTitle.innerHTML = 'Unified fleet map<br/>powered by Redis.';
+    hSub.textContent = 'Every active bus cached and monitored in real time.';
+    pfTitle.textContent = 'Live Product • Admin Fleet Map';
+  }
+
+  // 3D Map Pins (Scenes 03 & 04: 35s -> 71s)
+  const pinVis = smoothstep(35.0, 37.0, t) * (1 - smoothstep(70.0, 71.5, t));
+  const pf = world.project(pos.clone().add(new THREE.Vector3(0, 2.8, 0)));
+  const elF = document.getElementById('pinFilter');
+  elF.style.left = `${pf.x.toFixed(1)}px`; elF.style.top = `${pf.y.toFixed(1)}px`;
+  elF.style.opacity = pf.visible ? pinVis.toFixed(2) : '0';
+
+  const p2 = world.project(stop2Pos.clone().add(new THREE.Vector3(0, 2.5, 0)));
+  const el2 = document.getElementById('pinStop2');
+  el2.style.left = `${p2.x.toFixed(1)}px`; el2.style.top = `${p2.y.toFixed(1)}px`;
+  el2.style.opacity = p2.visible ? pinVis.toFixed(2) : '0';
+
+  const pc = world.project(campusPos.clone().add(new THREE.Vector3(0, 4.2, 0)));
+  const elC = document.getElementById('pinCampus');
+  elC.style.left = `${pc.x.toFixed(1)}px`; elC.style.top = `${pc.y.toFixed(1)}px`;
+  elC.style.opacity = pc.visible ? pinVis.toFixed(2) : '0';
+
+  // Scene 06 Attendance Lock HUD (89.13s -> 108.33s)
+  const lockVis = smoothstep(89.5, 90.8, t) * (1 - smoothstep(107.2, 108.33, t));
+  lockHud.style.opacity = lockVis.toFixed(2);
+  if (lockVis > 0.01) {
+    const lp = clamp((t - 91.0) / 11.0);
+    const sec = Math.round(lerp(390, 600, lp));
+    const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+    const ss = String(sec % 60).padStart(2, '0');
+    const pill = document.getElementById('lockPill');
+    document.getElementById('lockFill').style.width = `${lerp(65, 100, lp).toFixed(1)}%`;
+    if (sec >= 600) {
+      pill.textContent = 'LOCKED • 10:00';
+      pill.style.background = 'rgba(239,68,68,0.22)'; pill.style.color = '#fca5a5';
+    } else {
+      pill.textContent = `OPEN • ${mm}:${ss}`;
+      pill.style.background = 'rgba(16,185,129,0.22)'; pill.style.color = '#34d399';
+    }
+  }
+};
+
+window.__setTime(0);
+</script>
+</body>
+</html>

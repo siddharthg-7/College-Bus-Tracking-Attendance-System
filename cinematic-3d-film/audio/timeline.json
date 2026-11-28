@@ -1,0 +1,97 @@
+{
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "total_duration": 144.2666,
+  "total_frames": 4328,
+  "scenes": [
+    {
+      "index": 1,
+      "id": "01_morning_hook",
+      "title": "01. Morning Hook",
+      "world": "World 1 \u2022 Real World",
+      "start": 0.0,
+      "end": 15.2,
+      "duration": 15.2,
+      "frames": 456,
+      "text": "Every college morning begins at the bus stop. Students check their watches, scanning down the road, wondering whether the bus is five minutes away, or stuck in traffic."
+    },
+    {
+      "index": 2,
+      "id": "02_transportation_problems",
+      "title": "02. Transportation Problems",
+      "world": "World 1 \u2022 The Gap",
+      "start": 15.2,
+      "end": 34.2,
+      "duration": 19.0,
+      "frames": 570,
+      "text": "Without live visibility, daily campus transit runs on guesswork. Students wait without arrival times, drivers manage trips without live coordination, and paper attendance rosters leave room for manual errors."
+    },
+    {
+      "index": 3,
+      "id": "03_product_transformation",
+      "title": "03. Product Transformation",
+      "world": "World 2 \u2022 Connected City",
+      "start": 34.2,
+      "end": 51.9667,
+      "duration": 17.7667,
+      "frames": 533,
+      "text": "Now imagine every campus bus connected in real time. As soon as a driver starts a trip, the bus becomes a live node on the college transit network, streaming verified location data across the city."
+    },
+    {
+      "index": 4,
+      "id": "04_3d_bus_journey",
+      "title": "04. 3D Bus Journey",
+      "world": "World 2 \u2022 Live Telemetry",
+      "start": 51.9667,
+      "end": 71.0,
+      "duration": 19.0333,
+      "frames": 571,
+      "text": "Raw GPS and motion-sensor readings pass through an enhanced Kalman filter to remove jitter. Along the route, Dijkstra shortest-path routing and Haversine distances continuously compute accurate stop-by-stop arrival times."
+    },
+    {
+      "index": 5,
+      "id": "05_student_experience",
+      "title": "05. Student Experience",
+      "world": "World 3 \u2022 Student App",
+      "start": 71.0,
+      "end": 89.1333,
+      "duration": 18.1333,
+      "frames": 544,
+      "text": "On the student dashboard, everything updates live over WebSockets. Students see their assigned stop, real-time bus movement on the Leaflet map, and exact arrival minutes\u2014straight from their phone or browser."
+    },
+    {
+      "index": 6,
+      "id": "06_smart_attendance",
+      "title": "06. Smart Attendance",
+      "world": "World 3 \u2022 Smart Attendance",
+      "start": 89.1333,
+      "end": 108.3333,
+      "duration": 19.2,
+      "frames": 576,
+      "text": "Boarding confirmation is built right into the same screen. Students confirm their ride with one tap, and 10 minutes after the trip begins, the system automatically locks attendance in SQLite to prevent late or proxy changes."
+    },
+    {
+      "index": 7,
+      "id": "07_connected_college",
+      "title": "07. Connected College",
+      "world": "World 3 \u2022 Fleet Command",
+      "start": 108.3333,
+      "end": 127.0666,
+      "duration": 18.7333,
+      "frames": 562,
+      "text": "Behind the scenes, Redis caching keeps live coordinates fast and resilient. Transport administrators monitor every active bus on one unified fleet map, while drivers stay connected from departure to campus arrival."
+    },
+    {
+      "index": 8,
+      "id": "08_cinematic_closing",
+      "title": "08. Cinematic Product Closing",
+      "world": "Campus Arrival",
+      "start": 127.0666,
+      "end": 144.2666,
+      "duration": 17.2,
+      "frames": 516,
+      "text": "Less waiting at the stop. Clearer visibility for transport teams. And accountable boarding for the entire campus. The Real-Time College Bus Tracking and Attendance System."
+    }
+  ]
+}

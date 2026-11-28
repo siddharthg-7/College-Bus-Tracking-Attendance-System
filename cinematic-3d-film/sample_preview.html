@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px; height: 1080px; overflow: hidden;
+    background: #0b1120;
+    font-family: 'Roboto', 'Helvetica Neue', 'Segoe UI', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #gl { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, transparent 60%, rgba(5, 10, 22, 0.35) 100%);
+  }
+  .hud-top { position: absolute; top: 52px; left: 72px; z-index: 10; pointer-events: none; }
+  .world-pill {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 8px 18px; border-radius: 999px;
+    background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #f8fafc; font-size: 16px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .world-dot { width: 8px; height: 8px; border-radius: 50%; background: #38bdf8; }
+  .hero-title {
+    margin-top: 14px; font-size: 52px; font-weight: 900; color: #ffffff;
+    line-height: 1.08; letter-spacing: -0.025em;
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+  }
+  .hero-sub {
+    margin-top: 10px; font-size: 21px; font-weight: 500; color: rgba(248, 250, 252, 0.92);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+  }
+  .pin-tag {
+    position: absolute; z-index: 8; pointer-events: none;
+    transform: translate(-50%, -100%);
+    padding: 8px 14px; border-radius: 10px;
+    background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(10px);
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    color: #f8fafc; font-size: 16px; font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    white-space: nowrap; opacity: 0;
+  }
+  .pin-tag span { color: #38bdf8; margin-left: 6px; }
+  .product-frame {
+    position: absolute; right: 64px; top: 135px; width: 840px; height: 740px;
+    border-radius: 20px; background: #0f172a;
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.55);
+    overflow: hidden; z-index: 12;
+    opacity: 0; transform: translateX(60px) scale(0.96);
+  }
+  .pf-bar {
+    height: 42px; background: #1e293b; border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+  }
+  .pf-dots { display: flex; gap: 7px; }
+  .pf-dots i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+  .pf-title { font-size: 14px; font-weight: 600; color: #cbd5e1; }
+</style>
+</head>
+<body>
+<canvas id="gl" width="1920" height="1080"></canvas>
+<div class="vignette"></div>
+
+<div class="hud-top">
+  <div class="world-pill"><span class="world-dot"></span> <span id="wLabel">World 1 • Real World</span></div>
+  <div class="hero-title" id="hTitle">Every morning starts<br/>at the stop.</div>
+  <div class="hero-sub" id="hSub">Waiting without live location or arrival certainty.</div>
+</div>
+
+<div class="pin-tag" id="pinStop1">Stop 2 • Bus Approaching <span>4 min</span></div>
+<div class="pin-tag" id="pinCampus" style="border-color:rgba(16,185,129,0.65);">Campus Gate <span style="color:#34d399;">Destination</span></div>
+
+<div class="product-frame" id="pFrame">
+  <div class="pf-bar">
+    <div class="pf-dots"><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#10b981"></i></div>
+    <div class="pf-title">Live Product • Student Dashboard</div>
+    <div style="width:40px"></div>
+  </div>
+  <div style="width:840px; height:698px; background:#020617;"></div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/world_engine.js"></script>
+<script>
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => {
+  const t = clamp((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+
+const world = window.createCollegeCityWorld(document.getElementById('gl'));
+const stop2Pos = world.routeCurve.getPointAt(0.55);
+const campusPos = world.routeCurve.getPointAt(0.88);
+
+window.__setTime = function (t) {
+  const busU = smoothstep(0.2, 17.5, t) * 0.85;
+  const pos = world.setBusAt(busU, t);
+
+  const w2Blend = smoothstep(5.2, 7.2, t);
+  const w3Blend = smoothstep(12.2, 13.8, t);
+  world.setMode(w2Blend);
+
+  // Clear, occlusion-free camera path on the +Z south side looking north-west
+  let camPos, lookAt;
+  if (t < 6.0) {
+    const p = smoothstep(0, 6.0, t);
+    camPos = new THREE.Vector3(lerp(-18, -6, p), lerp(5.2, 8.2, p), lerp(24.5, 22.5, p));
+    lookAt = pos.clone().lerp(new THREE.Vector3(-11, 1.6, 13), 0.45);
+  } else if (t < 12.5) {
+    const p = smoothstep(6.0, 12.5, t);
+    camPos = new THREE.Vector3(lerp(-6, 10, p), lerp(15.5, 19.0, p), lerp(24.0, 17.5, p));
+    lookAt = pos.clone().add(new THREE.Vector3(2.5, 0.8, -2));
+  } else {
+    const p = smoothstep(12.5, 14.5, t);
+    camPos = new THREE.Vector3(lerp(10, pos.x + 6.5, p), lerp(19.0, 9.2, p), lerp(17.5, pos.z + 15.5, p));
+    lookAt = pos.clone().add(new THREE.Vector3(lerp(2.5, 5.2, p), 1.0, 0));
+  }
+  world.camera.position.copy(camPos);
+  world.camera.lookAt(lookAt);
+  world.renderer.render(world.scene, world.camera);
+
+  const wLabel = document.getElementById('wLabel');
+  const hTitle = document.getElementById('hTitle');
+  const hSub = document.getElementById('hSub');
+  if (t < 6.0) {
+    wLabel.textContent = 'World 1 • Real World';
+    hTitle.innerHTML = 'Every morning starts<br/>at the stop.';
+    hSub.textContent = 'Waiting without live location or arrival certainty.';
+  } else if (t < 12.5) {
+    wLabel.textContent = 'World 2 • Connected 3D Map';
+    hTitle.innerHTML = 'Live GPS, Dijkstra routing,<br/>real-time visibility.';
+    hSub.textContent = 'The bus streams smoothed telemetry across the campus network.';
+  } else {
+    wLabel.textContent = 'World 3 • Live Product';
+    hTitle.innerHTML = 'In the student’s<br/>hands, live.';
+    hSub.textContent = 'Real WebSocket tracking and automated attendance.';
+  }
+
+  const pinAlpha = w2Blend * (1 - w3Blend);
+  const p1 = world.project(stop2Pos.clone().add(new THREE.Vector3(0, 2.5, 0)));
+  const el1 = document.getElementById('pinStop1');
+  el1.style.left = `${p1.x.toFixed(1)}px`;
+  el1.style.top = `${p1.y.toFixed(1)}px`;
+  el1.style.opacity = p1.visible ? pinAlpha.toFixed(2) : '0';
+
+  const p2 = world.project(campusPos.clone().add(new THREE.Vector3(0, 4.2, 0)));
+  const el2 = document.getElementById('pinCampus');
+  el2.style.left = `${p2.x.toFixed(1)}px`;
+  el2.style.top = `${p2.y.toFixed(1)}px`;
+  el2.style.opacity = p2.visible ? pinAlpha.toFixed(2) : '0';
+
+  const pf = document.getElementById('pFrame');
+  pf.style.opacity = w3Blend.toFixed(3);
+  pf.style.transform = `translateX(${lerp(64, 0, w3Blend).toFixed(1)}px) scale(${lerp(0.96, 1, w3Blend).toFixed(3)})`;
+};
+
+window.__setTime(0);
+</script>
+</body>
+</html>
