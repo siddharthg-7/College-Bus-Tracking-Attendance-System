@@ -1,0 +1,7 @@
+file '01_hook_padded.wav'
+file '02_problem_padded.wav'
+file '03_transformation_padded.wav'
+file '04_live_tracking_padded.wav'
+file '05_smart_attendance_padded.wav'
+file '06_connected_system_padded.wav'
+file '07_product_reveal_padded.wav'

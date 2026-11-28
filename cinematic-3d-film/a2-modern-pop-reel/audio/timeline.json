@@ -1,0 +1,79 @@
+{
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "total_duration": 61.9667,
+  "total_frames": 1859,
+  "scenes": [
+    {
+      "index": 1,
+      "id": "01_hook",
+      "title": "01. The Hook",
+      "start": 0.0,
+      "end": 5.5,
+      "duration": 5.5,
+      "frames": 165,
+      "text": "Ever waited for your college bus without knowing where it is?"
+    },
+    {
+      "index": 2,
+      "id": "02_problem",
+      "title": "02. The Problem",
+      "start": 5.5,
+      "end": 17.5667,
+      "duration": 12.0667,
+      "frames": 362,
+      "text": "For students, it's uncertainty. For parents, it's worry. And for colleges, managing multiple buses and routes is a challenge."
+    },
+    {
+      "index": 3,
+      "id": "03_transformation",
+      "title": "03. The Transformation",
+      "start": 17.5667,
+      "end": 22.7,
+      "duration": 5.1333,
+      "frames": 154,
+      "text": "What if you could see your college bus in real time?"
+    },
+    {
+      "index": 4,
+      "id": "04_live_tracking",
+      "title": "04. Live Bus Tracking",
+      "start": 22.7,
+      "end": 31.3,
+      "duration": 8.6,
+      "frames": 258,
+      "text": "Track your bus live, follow its route and know when it's expected to arrive."
+    },
+    {
+      "index": 5,
+      "id": "05_smart_attendance",
+      "title": "05. Smart Attendance",
+      "start": 31.3,
+      "end": 40.7667,
+      "duration": 9.4667,
+      "frames": 284,
+      "text": "Even attendance is connected to the journey, with ETA-based restrictions that help prevent premature marking."
+    },
+    {
+      "index": 6,
+      "id": "06_connected_system",
+      "title": "06. Three People, One Connected System",
+      "start": 40.7667,
+      "end": 52.1334,
+      "duration": 11.3667,
+      "frames": 341,
+      "text": "Students stay informed. Drivers share their journeys. Administrators manage transportation more clearly."
+    },
+    {
+      "index": 7,
+      "id": "07_product_reveal",
+      "title": "07. Product Reveal",
+      "start": 52.1334,
+      "end": 61.9667,
+      "duration": 9.8333,
+      "frames": 295,
+      "text": "Less uncertainty. Better coordination. Smarter college transportation."
+    }
+  ]
+}

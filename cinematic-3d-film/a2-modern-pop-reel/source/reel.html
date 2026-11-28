@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@500;700;900&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden;
+    background: #FFFBEB;
+    font-family: 'Roboto', 'Helvetica Neue', 'Segoe UI', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #cv { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+
+  .top-banner {
+    position: absolute; top: 105px; left: 60px; right: 60px;
+    text-align: center; pointer-events: none; z-index: 10;
+  }
+  .pop-badge {
+    display: inline-block; padding: 10px 24px; border-radius: 999px;
+    background: #0F172A; color: #FACC15; font-size: 22px; font-weight: 900;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+  }
+  .big-title {
+    margin-top: 18px; font-size: 68px; font-weight: 900; color: #0F172A;
+    line-height: 1.05; letter-spacing: -0.025em;
+  }
+  .big-title span { color: #2563EB; }
+
+  /* Phone Mockup for Scene 04, 05, 06 (inner screen: x=140, y=540, w=800, h=960) */
+  .phone-frame {
+    position: absolute; left: 120px; top: 490px; width: 840px; height: 1040px;
+    border-radius: 44px; background: #0F172A; padding: 50px 20px 30px 20px;
+    box-shadow: 0 36px 80px rgba(15, 23, 42, 0.35), 0 0 0 6px #1E293B;
+    z-index: 8; opacity: 0;
+  }
+  .phone-notch {
+    position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+    width: 160px; height: 18px; border-radius: 999px; background: #334155;
+  }
+  .phone-screen {
+    width: 800px; height: 960px; border-radius: 26px; background: #020617; overflow: hidden;
+  }
+
+  /* ETA Lock Pill in Scene 05 */
+  .eta-lock-bar {
+    position: absolute; left: 120px; right: 120px; top: 375px;
+    padding: 18px 28px; border-radius: 22px;
+    background: #FFFFFF; border: 4px solid #0F172A;
+    box-shadow: 0 12px 0 #0F172A;
+    display: flex; justify-content: space-between; align-items: center;
+    z-index: 12; opacity: 0;
+  }
+</style>
+</head>
+<body>
+<canvas id="cv" width="1080" height="1920"></canvas>
+
+<div class="top-banner" id="topBanner">
+  <div class="pop-badge" id="popBadge">MORNING COMMUTE</div>
+  <div class="big-title" id="bigTitle">WHERE IS MY BUS?</div>
+</div>
+
+<div class="eta-lock-bar" id="etaBar">
+  <div>
+    <div style="font-size:20px; font-weight:900; color:#475569;">ETA-BASED ATTENDANCE</div>
+    <div style="font-size:28px; font-weight:900; color:#0F172A;">10-Min Auto-Lock</div>
+  </div>
+  <div id="etaPill" style="padding:10px 22px; border-radius:999px; font-size:22px; font-weight:900; background:#D1FAE5; color:#059669; border:3px solid #0F172A;">OPEN</div>
+</div>
+
+<div class="phone-frame" id="phoneFrame">
+  <div class="phone-notch"></div>
+  <div class="phone-screen"></div>
+</div>
+
+<script src="a2_characters.js"></script>
+<script>
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+
+// Default timings (overridden dynamically if needed; matches build_a2_audio.py)
+let T = {
+  s1: [0, 5.1],
+  s2: [5.1, 14.3],
+  s3: [14.3, 19.7],
+  s4: [19.7, 28.4],
+  s5: [28.4, 37.3],
+  s6: [37.3, 45.9],
+  s7: [45.9, 55.0],
+};
+
+function drawBackdrop(topCol, botCol) {
+  const g = ctx.createLinearGradient(0, 0, 0, 1920);
+  g.addColorStop(0, topCol);
+  g.addColorStop(1, botCol);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 1080, 1920);
+
+  // Soft Pop Sun & Clouds
+  ctx.fillStyle = '#FDE047';
+  ctx.beginPath(); ctx.arc(880, 320, 72, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  [[220, 380, 1], [680, 460, 0.8]].forEach(([cx, cy, sc]) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, 38 * sc, 0, Math.PI * 2);
+    ctx.arc(cx + 38 * sc, cy - 12 * sc, 46 * sc, 0, Math.PI * 2);
+    ctx.arc(cx + 80 * sc, cy, 34 * sc, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+function drawColorfulCity(scrollX, yBase = 1240) {
+  const cols = ['#FCA5A5', '#93C5FD', '#86EFAC', '#FDE047', '#C4B5FD'];
+  for (let i = -1; i < 7; i++) {
+    const bx = ((i * 220 - scrollX) % 1540 + 1540) % 1540 - 220;
+    const bh = 220 + ((i * 97) % 180);
+    ctx.fillStyle = cols[Math.abs(i) % cols.length];
+    ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.roundRect(bx, yBase - bh, 170, bh, [16, 16, 0, 0]); ctx.fill(); ctx.stroke();
+
+    // Pop windows
+    ctx.fillStyle = '#FFFFFF';
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 2; c++) {
+        ctx.fillRect(bx + 26 + c * 70, yBase - bh + 30 + r * 55, 44, 34);
+        ctx.strokeRect(bx + 26 + c * 70, yBase - bh + 30 + r * 55, 44, 34);
+      }
+    }
+  }
+  // Road
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(0, yBase, 1080, 320);
+  ctx.fillStyle = '#22C55E';
+  ctx.fillRect(0, yBase + 320, 1080, 400);
+  ctx.fillStyle = '#FACC15';
+  for (let d = -1; d < 8; d++) {
+    const dx = ((d * 180 - scrollX * 1.4) % 1440 + 1440) % 1440 - 140;
+    ctx.fillRect(dx, yBase + 150, 95, 16);
+  }
+}
+
+window.__setTimings = (scenes) => {
+  scenes.forEach((s, i) => { T[`s${i + 1}`] = [s.start, s.end]; });
+};
+
+window.__setTime = function (t) {
+  ctx.clearRect(0, 0, 1080, 1920);
+  const topBanner = document.getElementById('topBanner');
+  const popBadge = document.getElementById('popBadge');
+  const bigTitle = document.getElementById('bigTitle');
+  const phoneFrame = document.getElementById('phoneFrame');
+  const etaBar = document.getElementById('etaBar');
+
+  phoneFrame.style.opacity = '0';
+  etaBar.style.opacity = '0';
+
+  if (t < T.s1[1]) {
+    // 01. THE HOOK (0 - 5s)
+    const p = prog(t, T.s1[0], T.s1[1] - T.s1[0]);
+    const zoom = 1 + easeInOut(prog(p, 0.55, 0.45)) * 0.28;
+    ctx.save();
+    ctx.translate(540, 1180); ctx.scale(zoom, zoom); ctx.translate(-540, -1180);
+    drawBackdrop('#BAE6FD', '#FEF3C7');
+    drawColorfulCity(120, 1280);
+
+    // Colorful Bus Stop Shelter
+    ctx.fillStyle = '#2563EB'; ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.roundRect(140, 940, 260, 46, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(165, 986, 16, 294); ctx.strokeRect(165, 986, 16, 294);
+    ctx.fillRect(355, 986, 16, 294); ctx.strokeRect(355, 986, 16, 294);
+
+    // Student looking at watch -> phone -> frustrated
+    const pose = p < 0.45 ? 'watch' : 'phone';
+    const expr = p < 0.35 ? 'worried' : 'frustrated';
+    drawPopCharacter(ctx, 560, 1160, { role: 'student', pose, expr, scale: 1.85, t });
+    ctx.restore();
+
+    popBadge.textContent = '07:45 AM • BUS STOP';
+    bigTitle.innerHTML = 'WHERE IS <span>MY BUS?</span>';
+  } else if (t < T.s2[1]) {
+    // 02. THE PROBLEM (3 split-pop cards: Student, Parent, Admin)
+    const p = prog(t, T.s2[0], T.s2[1] - T.s2[0]);
+    drawBackdrop('#FEF3C7', '#FCE7F3');
+    const cards = [
+      { y: 420, col: '#FEF08A', role: 'student', pose: 'watch', expr: 'frustrated', lbl: 'WAITING', sub: 'No live arrival time at the stop', st: 0.0 },
+      { y: 840, col: '#A7F3D0', role: 'parent',  pose: 'phone', expr: 'worried',    lbl: 'WONDERING', sub: 'Did the bus reach safely?', st: 0.28 },
+      { y: 1260, col: '#FECDD3', role: 'admin',  pose: 'tablet', expr: 'worried',   lbl: 'COORDINATING', sub: 'Managing multiple routes manually', st: 0.56 },
+    ];
+    cards.forEach(c => {
+      const cp = easeOut(prog(p, c.st, 0.22));
+      ctx.save();
+      ctx.globalAlpha = cp;
+      ctx.translate(lerp(-120, 0, cp), 0);
+      ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.roundRect(80, c.y, 920, 360, 32); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = c.col;
+      ctx.beginPath(); ctx.roundRect(104, c.y + 24, 260, 312, 22); ctx.fill(); ctx.stroke();
+      drawPopCharacter(ctx, 234, c.y + 175, { role: c.role, pose: c.pose, expr: c.expr, scale: 1.15, t });
+      ctx.fillStyle = '#0F172A'; ctx.font = '900 44px Roboto, sans-serif';
+      ctx.fillText(c.lbl, 405, c.y + 145);
+      ctx.fillStyle = '#475569'; ctx.font = '600 28px Roboto, sans-serif';
+      ctx.fillText(c.sub, 405, c.y + 205);
+      ctx.restore();
+    });
+    popBadge.textContent = 'THE DAILY CHALLENGE';
+    bigTitle.innerHTML = 'WAITING. <span>WONDERING.</span>';
+  } else if (t < T.s3[1]) {
+    // 03. THE TRANSFORMATION (Bus enters + road transforms into animated route map!)
+    const p = prog(t, T.s3[0], T.s3[1] - T.s3[0]);
+    drawBackdrop('#DBEAFE', '#EFF6FF');
+    drawColorfulCity(p * 260, 1220);
+
+    // Animated Route Map overlay drawing itself
+    ctx.strokeStyle = '#2563EB'; ctx.lineWidth = 14; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(100, 1370);
+    ctx.quadraticCurveTo(360, 1280, 540, 1370);
+    ctx.quadraticCurveTo(720, 1460, 980, 1340);
+    ctx.stroke();
+
+    const busX = lerp(-240, 620, easeOut(p));
+    drawPopBus(ctx, busX, 1290, 1.35, t);
+
+    popBadge.textContent = 'CONNECTED TRANSIT';
+    bigTitle.innerHTML = 'WHAT IF EVERY JOURNEY<br/>WAS <span>CONNECTED?</span>';
+  } else if (t < T.s4[1]) {
+    // 04. LIVE BUS TRACKING (Bus in city -> Real Student App in phone!)
+    const p = prog(t, T.s4[0], T.s4[1] - T.s4[0]);
+    drawBackdrop('#BAE6FD', '#E0F2FE');
+    drawColorfulCity(p * 620, 1460);
+    drawPopBus(ctx, lerp(220, 820, p), 1530, 1.1, t);
+
+    // Real Student Dashboard Phone Frame on top-middle
+    phoneFrame.style.opacity = easeOut(prog(p, 0.12, 0.2)).toFixed(2);
+    popBadge.textContent = 'LIVE TRACKING & ETA';
+    bigTitle.innerHTML = 'TRACK YOUR BUS <span>LIVE</span>';
+  } else if (t < T.s5[1]) {
+    // 05. SMART ATTENDANCE (Bus approaching + Real Attendance Phone + 10-Min Lock)
+    const p = prog(t, T.s5[0], T.s5[1] - T.s5[0]);
+    drawBackdrop('#D1FAE5', '#ECFDF5');
+    drawColorfulCity(p * 420, 1520);
+    drawPopBus(ctx, lerp(180, 760, p), 1580, 1.0, t);
+
+    phoneFrame.style.opacity = '1';
+    etaBar.style.opacity = '1';
+    const locked = p > 0.58;
+    const pill = document.getElementById('etaPill');
+    pill.textContent = locked ? 'LOCKED • 10m' : 'OPEN • ETA 14m';
+    pill.style.background = locked ? '#FEE2E2' : '#D1FAE5';
+    pill.style.color = locked ? '#DC2626' : '#059669';
+
+    popBadge.textContent = 'SMART ATTENDANCE';
+    bigTitle.innerHTML = 'ETA-CONNECTED <span>BOARDING</span>';
+  } else if (t < T.s6[1]) {
+    // 06. THREE PEOPLE, ONE CONNECTED SYSTEM (Student, Driver, Admin + Real App)
+    const p = prog(t, T.s6[0], T.s6[1] - T.s6[0]);
+    drawBackdrop('#EDE9FE', '#EFF6FF');
+
+    // Connected network lines at bottom
+    ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.roundRect(60, 1545, 960, 260, 32); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#2563EB'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(240, 1680); ctx.lineTo(540, 1680); ctx.lineTo(840, 1680); ctx.stroke();
+
+    drawPopCharacter(ctx, 240, 1675, { role: 'student', pose: 'phone', expr: 'happy', scale: 0.92, t });
+    drawPopCharacter(ctx, 540, 1675, { role: 'driver',  pose: 'wave',  expr: 'happy', scale: 0.92, t });
+    drawPopCharacter(ctx, 840, 1675, { role: 'admin',   pose: 'tablet',expr: 'happy', scale: 0.92, t });
+
+    phoneFrame.style.opacity = '1';
+    popBadge.textContent = 'ONE CONNECTED SYSTEM';
+    bigTitle.innerHTML = 'THREE ROLES. <span>ONE PLATFORM.</span>';
+  } else {
+    // 07. PRODUCT REVEAL (Bus arrives at college, Student boards, 3 characters + campus pullback!)
+    const p = prog(t, T.s7[0], T.s7[1] - T.s7[0]);
+    drawBackdrop('#BAE6FD', '#FEF3C7');
+    drawColorfulCity(0, 1340);
+
+    // College Archway
+    ctx.fillStyle = '#2563EB'; ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.roundRect(140, 960, 800, 74, 18); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#FFFFFF'; ctx.font = '900 32px Roboto, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('COLLEGE CAMPUS', 540, 1008);
+    ctx.textAlign = 'left';
+
+    const busX = lerp(220, 560, easeOut(prog(p, 0, 0.45)));
+    drawPopBus(ctx, busX, 1320, 1.25, t);
+
+    drawPopCharacter(ctx, 220, 1440, { role: 'student', pose: 'wave', expr: 'happy', scale: 1.25, t });
+    drawPopCharacter(ctx, 540, 1440, { role: 'driver',  pose: 'wave', expr: 'happy', scale: 1.25, t });
+    drawPopCharacter(ctx, 840, 1440, { role: 'admin',   pose: 'tablet', expr: 'happy', scale: 1.25, t });
+
+    popBadge.textContent = 'ONE COLLEGE • MANY JOURNEYS';
+    bigTitle.innerHTML = 'COLLEGE BUS TRACKING<br/><span>&amp; ATTENDANCE SYSTEM</span>';
+  }
+};
+
+window.__setTime(0);
+</script>
+</body>
+</html>

@@ -10,6 +10,31 @@ A production-grade, real-time bus tracking and attendance management system desi
 
 ---
 
+## Product Demo Film & Social Reel
+
+| Format | Duration & Specs | Preview | Files |
+| :--- | :--- | :--- | :--- |
+| **3D Product Film (`16:9`)** | `2m 24s` · `1920×1080` · 30 FPS | [![Watch 3D Product Film](cinematic-3d-film/final/thumbnail.png)](cinematic-3d-film/final/college-bus-tracking-product-film.mp4) | [MP4](cinematic-3d-film/final/college-bus-tracking-product-film.mp4) · [SRT](cinematic-3d-film/final/subtitles.srt) · [Storyboard](cinematic-3d-film/final/storyboard.md) |
+| **A2 Modern Pop Reel (`9:16`)** | `1m 02s` · `1080×1920` · 30 FPS | [![Watch A2 Modern Pop Reel](cinematic-3d-film/a2-modern-pop-reel/thumbnail.png)](cinematic-3d-film/a2-modern-pop-reel/college-bus-tracking-a2-reel.mp4) | [MP4](cinematic-3d-film/a2-modern-pop-reel/college-bus-tracking-a2-reel.mp4) · [SRT](cinematic-3d-film/a2-modern-pop-reel/subtitles.srt) · [Storyboard](cinematic-3d-film/a2-modern-pop-reel/storyboard.md) |
+
+<details>
+<summary><strong>Film Chapters (0:00 – 2:24)</strong></summary>
+
+| Time | Chapter | Focus |
+| :--- | :--- | :--- |
+| `0:00 – 0:15` | **01. Morning Hook** | Commuter waiting at the campus bus stop without arrival certainty |
+| `0:15 – 0:34` | **02. Transportation Problems** | Missing live ETA, disconnected trips, and manual paper attendance |
+| `0:34 – 0:52` | **03. Product Transformation** | Transition to the connected 3D college-city transit network |
+| `0:52 – 1:11` | **04. 3D Bus Journey** | Kalman-filtered GPS telemetry and Dijkstra + Haversine stop ETAs |
+| `1:11 – 1:29` | **05. Student Experience** | Live Student Dashboard with Leaflet map and real-time WebSocket updates |
+| `1:29 – 1:48` | **06. Smart Attendance** | One-tap boarding confirmation and 10-minute SQLite auto-lock |
+| `1:48 – 2:07` | **07. Connected College** | Redis-cached live coordinates and unified Admin Fleet Map |
+| `2:07 – 2:24` | **08. Cinematic Closing** | Campus arrival and full-stack architecture summary |
+
+</details>
+
+---
+
 ## Features
 
 ### Real-Time GPS Tracking
