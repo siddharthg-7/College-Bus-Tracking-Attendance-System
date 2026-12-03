@@ -21,14 +21,9 @@
     background: radial-gradient(circle at 50% 50%, transparent 56%, rgba(2, 6, 18, 0.65) 100%);
   }
 
-  /* Linear-motion smooth cubic-bezier transitions */
-  .linear-ease {
-    transition: all 0.48s cubic-bezier(0.22, 1, 0.36, 1);
-  }
+  .linear-ease { transition: all 0.48s cubic-bezier(0.22, 1, 0.36, 1); }
 
-  .hud-top {
-    position: absolute; top: 24px; left: 32px; z-index: 10; pointer-events: none;
-  }
+  .hud-top { position: absolute; top: 24px; left: 32px; z-index: 10; pointer-events: none; }
   .sys-badge {
     display: inline-flex; align-items: center; gap: 9px;
     padding: 7px 16px; border-radius: 999px;
@@ -41,20 +36,16 @@
     margin-top: 10px; font-size: 30px; font-weight: 800; letter-spacing: -0.025em; color: #f8fafc;
     text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6);
   }
-  .hud-sub { margin-top: 4px; font-size: 13px; color: #94a3b8; letter-spacing: 0.02em; }
+  .hud-sub { margin-top: 4px; font-size: 13px; color: #94a3b8; }
 
-  /* Linear-style Role Situation Card (Left-Bottom above controls) */
   .role-card {
-    position: absolute; left: 32px; bottom: 88px; z-index: 15;
+    position: absolute; left: 32px; bottom: 86px; z-index: 15;
     width: 440px; padding: 20px 22px; border-radius: 16px;
     background: rgba(8, 15, 32, 0.88); backdrop-filter: blur(16px);
     border: 1px solid rgba(255, 255, 255, 0.14);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
-  .rc-kicker {
-    display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.1em;
-    text-transform: uppercase; color: #38bdf8; margin-bottom: 6px;
-  }
+  .rc-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #38bdf8; margin-bottom: 6px; }
   .rc-title { font-size: 21px; font-weight: 800; color: #f8fafc; margin-bottom: 6px; }
   .rc-desc { font-size: 13.5px; color: #cbd5e1; line-height: 1.48; }
   .rc-pills { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
@@ -71,24 +62,25 @@
   }
   .stat-row {
     display: flex; justify-content: space-between; align-items: center;
-    padding: 7px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-    font-size: 12px;
+    padding: 7px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.12); font-size: 12px;
   }
   .stat-row:last-child { border-bottom: none; }
   .stat-lbl { color: #94a3b8; text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; }
   .stat-val { color: #22d3ee; font-weight: 700; }
 
-  .node-tag {
+  /* Clean Floating Labels (anchored directly above humans, no boxes!) */
+  .human-tag {
     position: absolute; z-index: 8; pointer-events: none;
     transform: translate(-50%, -100%);
-    padding: 8px 14px; border-radius: 10px;
-    background: rgba(4, 14, 32, 0.92); backdrop-filter: blur(8px);
-    border: 1.5px solid rgba(34, 211, 238, 0.65);
-    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55);
-    white-space: nowrap;
+    padding: 8px 14px; border-radius: 999px;
+    background: rgba(4, 14, 32, 0.90); backdrop-filter: blur(8px);
+    border: 1.5px solid rgba(34, 211, 238, 0.7);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    white-space: nowrap; display: flex; align-items: center; gap: 8px;
   }
-  .node-tag .nt-k { font-size: 10px; font-weight: 800; letter-spacing: 0.1em; color: #38bdf8; text-transform: uppercase; }
-  .node-tag .nt-v { font-size: 13px; font-weight: 700; color: #f8fafc; margin-top: 2px; }
+  .ht-dot { width: 8px; height: 8px; border-radius: 50%; background: #22d3ee; }
+  .ht-main { font-size: 13px; font-weight: 800; color: #f8fafc; }
+  .ht-sub { font-size: 12px; font-weight: 700; color: #38bdf8; }
 
   .controls-bar {
     position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
@@ -114,44 +106,55 @@
 <div class="vignette"></div>
 
 <div class="hud-top linear-ease" id="hudTop">
-  <div class="sys-badge"><span class="sys-dot"></span> Linear-Motion 3D Flow • HK41-20261124-0009</div>
+  <div class="sys-badge"><span class="sys-dot"></span> 3D Holographic Story • HK41-20261124-0009</div>
   <div class="hud-title">College Bus Tracking &amp; Attendance System</div>
-  <div class="hud-sub">[1] Driver • [2] Student • [3] Admin • [4] Overall • [F] Free-Fly (WASD) • [C] Follow Bus • [L] 10-Min Lock</div>
+  <div class="hud-sub">[1] Driver • [2] Student • [3] Admin • [4] Overall • [A] Auto-Story • [F] Free-Fly • [C] Follow Bus</div>
 </div>
 
 <div class="role-card linear-ease" id="roleCard">
-  <div class="rc-kicker" id="rcKicker">4 • OVERALL SYSTEM FLOW</div>
-  <div class="rc-title" id="rcTitle">Unified Campus Transit Network</div>
-  <div class="rc-desc" id="rcDesc">Connects Drivers, Students, and Administrators in real time from bus-stop pickup to Campus arrival.</div>
+  <div class="rc-kicker" id="rcKicker">4 • OVERALL CONNECTED STORY</div>
+  <div class="rc-title" id="rcTitle">One Connected Campus Journey</div>
+  <div class="rc-desc" id="rcDesc">Drivers share live GPS, Students see exact arrival times at the stop, and Admins oversee the entire fleet with 10-minute attendance locking.</div>
   <div class="rc-pills" id="rcPills">
-    <span>Kalman + IMU</span><span>Socket.IO 1 Hz</span><span>Dijkstra ETA</span><span>10-Min SQLite Lock</span>
+    <span>Driver Shares Trip</span><span>Student Sees Live ETA</span><span>Admin Fleet Control</span>
   </div>
 </div>
 
 <div class="hud-right linear-ease" id="hudRight">
-  <div style="font-size:11px; font-weight:800; color:#38bdf8; letter-spacing:0.1em; margin-bottom:6px;">LIVE SYSTEM TELEMETRY</div>
-  <div class="stat-row"><span class="stat-lbl">Active View</span><span class="stat-val" id="camModeLbl">4 • Overall System</span></div>
-  <div class="stat-row"><span class="stat-lbl">Active Bus</span><span class="stat-val">TS-08-VNR-R1</span></div>
+  <div style="font-size:11px; font-weight:800; color:#38bdf8; letter-spacing:0.1em; margin-bottom:6px;">TECHNICAL ENGINE</div>
+  <div class="stat-row"><span class="stat-lbl">Active View</span><span class="stat-val" id="camModeLbl">4 • Overall Story</span></div>
+  <div class="stat-row"><span class="stat-lbl">Live Stop ETA</span><span class="stat-val" id="etaStat">4 min</span></div>
   <div class="stat-row"><span class="stat-lbl">GPS Smoothing</span><span class="stat-val">Kalman + IMU</span></div>
-  <div class="stat-row"><span class="stat-lbl">ETA Engine</span><span class="stat-val">Dijkstra + Haversine</span></div>
+  <div class="stat-row"><span class="stat-lbl">Routing</span><span class="stat-val">Dijkstra + Haversine</span></div>
   <div class="stat-row"><span class="stat-lbl">Cache Layer</span><span class="stat-val">Redis (600s TTL)</span></div>
   <div class="stat-row"><span class="stat-lbl">Attendance Lock</span><span class="stat-val" id="lockStat" style="color:#34d399;">OPEN (00:00–10:00)</span></div>
 </div>
 
-<div class="node-tag" id="tag1"><div class="nt-k">01 • Driver Situation</div><div class="nt-v">GPS + IMU → Kalman Filter</div></div>
-<div class="node-tag" id="tag2"><div class="nt-k">02 • WebSocket Core</div><div class="nt-v">Socket.IO (1 Hz Stream)</div></div>
-<div class="node-tag" id="tag3"><div class="nt-k">03 • Student Situation</div><div class="nt-v">Live Map + Dijkstra ETA</div></div>
-<div class="node-tag" id="tag4" style="border-color:rgba(16,185,129,0.75);"><div class="nt-k" style="color:#34d399;">04 • Admin &amp; Lock</div><div class="nt-v" id="tag4Val">Fleet Map • Attendance OPEN</div></div>
+<!-- Clean Pill Labels Directly Above the 3D Humans (Zero Boxes!) -->
+<div class="human-tag" id="tagDriver">
+  <span class="ht-dot" style="background:#38bdf8;"></span>
+  <span class="ht-main">1. Driver</span>
+  <span class="ht-sub">Shares Live GPS</span>
+</div>
+<div class="human-tag" id="tagStudent" style="border-color:rgba(250,204,21,0.75);">
+  <span class="ht-dot" style="background:#facc15;"></span>
+  <span class="ht-main">2. Student</span>
+  <span class="ht-sub" id="stuEtaLbl" style="color:#fde047;">ETA: 4 min</span>
+</div>
+<div class="human-tag" id="tagAdmin" style="border-color:rgba(16,185,129,0.75);">
+  <span class="ht-dot" style="background:#10b981;"></span>
+  <span class="ht-main">3. Admin</span>
+  <span class="ht-sub" id="admLockLbl" style="color:#34d399;">Fleet Live • OPEN</span>
+</div>
 
 <div class="controls-bar">
   <button class="btn" id="btnDriver" onclick="setFlow('driver')">[1] Driver</button>
   <button class="btn" id="btnStudent" onclick="setFlow('student')">[2] Student</button>
   <button class="btn" id="btnAdmin" onclick="setFlow('admin')">[3] Admin</button>
   <button class="btn active" id="btnOverall" onclick="setFlow('overall')">[4] Overall</button>
+  <button class="btn" id="btnAuto" onclick="toggleAuto()">[A] Auto-Story</button>
   <button class="btn" id="btnFly" onclick="setFlow('fly')">[F] Free-Fly</button>
   <button class="btn" id="btnChase" onclick="setFlow('chase')">[C] Follow Bus</button>
-  <button class="btn active" id="btnExplode" onclick="toggleExplode()">[E] Explode</button>
-  <button class="btn active" id="btnPulse" onclick="togglePulse()">[P] Pulse</button>
   <button class="btn" id="btnLock" onclick="toggleLock()">[L] 10-Min Lock</button>
   <button class="btn" id="btnHud" onclick="toggleHud()">[H] HUD</button>
 </div>
@@ -168,9 +171,9 @@ scene.background = new THREE.Color(0x030816);
 scene.fog = new THREE.FogExp2(0x030816, 0.0062);
 
 const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.2, 320);
-const targetCamPos = new THREE.Vector3(-2, 31, 58);
-const targetLookAt = new THREE.Vector3(0, 2.5, -2);
-const currentLookAt = new THREE.Vector3(0, 2.5, -2);
+const targetCamPos = new THREE.Vector3(-2, 29, 55);
+const targetLookAt = new THREE.Vector3(0, 2.2, -2);
+const currentLookAt = new THREE.Vector3(0, 2.2, -2);
 camera.position.copy(targetCamPos);
 
 window.addEventListener('resize', () => {
@@ -179,7 +182,7 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-function solidHoloBox(w, h, d, edgeCol = 0x22d3ee, coreCol = 0x051024, coreOpacity = 0.84, edgeOpacity = 0.92) {
+function solidHoloBox(w, h, d, edgeCol = 0x22d3ee, coreCol = 0x051024, coreOpacity = 0.85, edgeOpacity = 0.92) {
   const grp = new THREE.Group();
   const geo = new THREE.BoxGeometry(w, h, d);
   const fill = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: coreCol, transparent: true, opacity: coreOpacity }));
@@ -191,7 +194,73 @@ function solidHoloBox(w, h, d, edgeCol = 0x22d3ee, coreCol = 0x051024, coreOpaci
   return grp;
 }
 
-// --- 1. CLEAN BLUEPRINT GRID ---
+// --- 3D ARTICULATED HOLOGRAPHIC HUMAN (ZERO BOXES!) ---
+function createHoloHuman(colorHex = 0x22d3ee, hasBackpack = false, hasPhone = false) {
+  const grp = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.92 });
+  const wireMat = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.30 });
+
+  // Ground beacon ring
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.95, 1.15, 36),
+    new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.06;
+  grp.add(ring);
+
+  // Legs (sleek tapered cylinders)
+  const legGeo = new THREE.CylinderGeometry(0.14, 0.11, 1.15, 12);
+  const legL = new THREE.Mesh(legGeo, mat); legL.position.set(-0.20, 0.58, 0);
+  const legR = new THREE.Mesh(legGeo, mat); legR.position.set(0.20, 0.58, 0);
+  grp.add(legL, legR);
+
+  // Torso (smooth cylinder)
+  const torsoGeo = new THREE.CylinderGeometry(0.34, 0.25, 1.15, 16);
+  const torso = new THREE.Mesh(torsoGeo, mat); torso.position.y = 1.72;
+  const torsoWire = new THREE.Mesh(torsoGeo, wireMat); torsoWire.position.y = 1.72;
+  grp.add(torso, torsoWire);
+
+  // Optional Student Backpack (rounded cylinder/sphere pack, no harsh cube!)
+  if (hasBackpack) {
+    const pack = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), new THREE.MeshBasicMaterial({ color: 0x3b82f6 }));
+    pack.scale.set(0.85, 1.3, 0.55);
+    pack.position.set(0, 1.75, -0.32);
+    grp.add(pack);
+  }
+
+  // Arms
+  const armGeo = new THREE.CylinderGeometry(0.10, 0.08, 0.92, 10);
+  const armL = new THREE.Mesh(armGeo, mat);
+  armL.position.set(-0.46, 1.70, 0); armL.rotation.z = 0.16;
+  const armR = new THREE.Mesh(armGeo, mat);
+  if (hasPhone) {
+    armR.position.set(0.42, 1.88, 0.28);
+    armR.rotation.x = -0.95; armR.rotation.z = -0.15;
+    // Glowing phone screen in hand
+    const phone = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.24, 0.40),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+    );
+    phone.position.set(0.42, 2.08, 0.62);
+    phone.rotation.x = -0.45;
+    grp.add(phone);
+  } else {
+    armR.position.set(0.46, 1.70, 0); armR.rotation.z = -0.16;
+  }
+  grp.add(armL, armR);
+
+  // Head (clean sphere)
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.30, 18, 14), mat);
+  head.position.y = 2.66;
+  const headWire = new THREE.Mesh(new THREE.SphereGeometry(0.31, 12, 10), wireMat);
+  headWire.position.y = 2.66;
+  grp.add(head, headWire);
+
+  return { grp, armR, ring };
+}
+
+// --- 1. CLEAN BLUEPRINT FLOOR GRID ---
 const grid = new THREE.GridHelper(160, 80, 0x0e7490, 0x072338);
 grid.position.y = -0.05;
 scene.add(grid);
@@ -226,38 +295,25 @@ const routeTube = new THREE.Mesh(
 routeTube.position.y = 0.22;
 scene.add(routeTube);
 
-[0.12, 0.62].forEach(u => {
-  const sp = routeCurve.getPointAt(u);
-  const ring = new THREE.Mesh(
-    new THREE.RingGeometry(1.15, 1.4, 32),
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
-  );
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.set(sp.x, 0.18, sp.z);
-  scene.add(ring);
-});
-
-// --- 3. SKYLINE, STOP SHELTERS, & CAMPUS COMMAND ---
+// --- 3. ARCHITECTURAL SKYLINE, STOP SHELTER, & CAMPUS ---
 [
   [-32, -2, 6, 8, 5], [-20, -6, 6.5, 11, 5.5], [-8, -11, 7, 13, 6],
   [6, -16, 6.5, 10, 5.5], [18, -22, 7, 12, 6], [-28, 26, 6, 6, 5], [14, 14, 6, 5.5, 5]
 ].forEach(([x, z, w, h, d]) => {
-  const b = solidHoloBox(w, h, d, 0x0ea5e9, 0x040d1f, 0.88, 0.55);
+  const b = solidHoloBox(w, h, d, 0x0ea5e9, 0x040d1f, 0.88, 0.45);
   b.position.set(x, h / 2, z);
   scene.add(b);
 });
 
-// Student Stop Shelter at u=0.62
-const stuStop = routeCurve.getPointAt(0.62);
-const shelter = solidHoloBox(3.4, 2.4, 1.6, 0x38bdf8, 0x071a33, 0.78, 0.95);
-shelter.position.set(stuStop.x - 0.5, 1.2, stuStop.z + 3.8);
+const stuStop = routeCurve.getPointAt(0.58);
+const shelter = solidHoloBox(3.6, 2.5, 1.6, 0x38bdf8, 0x071a33, 0.72, 0.90);
+shelter.position.set(stuStop.x - 1.2, 1.25, stuStop.z + 3.8);
 scene.add(shelter);
 
-// Campus Quad & Admin Command Center at end (u=0.88)
 const campusQuad = solidHoloBox(24, 0.2, 18, 0x10b981, 0x041f1a, 0.78, 0.85);
 campusQuad.position.set(34, 0.1, -18);
 scene.add(campusQuad);
-const campusHall = solidHoloBox(12, 7.5, 6.5, 0x34d399, 0x05241e, 0.88, 0.92);
+const campusHall = solidHoloBox(12, 7.5, 6.5, 0x34d399, 0x05241e, 0.88, 0.90);
 campusHall.position.set(38, 3.75, -24);
 scene.add(campusHall);
 
@@ -309,92 +365,101 @@ function createHoloBus(accentColor = 0x22d3ee) {
 const heroBus = createHoloBus(0x22d3ee);
 const fleetBus2 = createHoloBus(0x10b981);
 
-// --- 5. SPATIAL ARCHITECTURE STATIONS ---
-const nodes = [
-  { id: 'tag1', base: routeCurve.getPointAt(0.12).add(new THREE.Vector3(0, 3.2, 0)), exp: routeCurve.getPointAt(0.12).add(new THREE.Vector3(0, 7.2, 2)), col: 0x38bdf8 },
-  { id: 'tag2', base: routeCurve.getPointAt(0.38).add(new THREE.Vector3(0, 3.2, 0)), exp: routeCurve.getPointAt(0.38).add(new THREE.Vector3(0, 8.6, 0)), col: 0x22d3ee },
-  { id: 'tag3', base: routeCurve.getPointAt(0.62).add(new THREE.Vector3(0, 3.2, 0)), exp: routeCurve.getPointAt(0.62).add(new THREE.Vector3(0, 8.6, 0)), col: 0xf59e0b },
-  { id: 'tag4', base: routeCurve.getPointAt(0.90).add(new THREE.Vector3(0, 3.5, 0)), exp: routeCurve.getPointAt(0.90).add(new THREE.Vector3(0, 7.2, 1)), col: 0x10b981 },
-];
+// --- 5. THREE HOLOGRAPHIC HUMANS (NO BOXES!) + SMOOTH DATA ARC ---
+const driverStart = routeCurve.getPointAt(0.10);
+const driverHuman = createHoloHuman(0x38bdf8, false, false);
+driverHuman.grp.position.set(driverStart.x, 0.1, driverStart.z + 3.4);
+scene.add(driverHuman.grp);
 
-nodes.forEach(n => {
-  n.mesh = solidHoloBox(2.4, 1.05, 1.5, n.col, 0x06162c, 0.9, 1.0);
-  n.mesh.position.copy(n.exp);
-  scene.add(n.mesh);
+const studentHuman = createHoloHuman(0xfacc15, true, true);
+studentHuman.grp.position.set(stuStop.x + 1.2, 0.1, stuStop.z + 3.8);
+studentHuman.grp.rotation.y = Math.PI; // Facing road toward approaching bus
+scene.add(studentHuman.grp);
+
+const adminPos = new THREE.Vector3(31, 0.1, -13);
+const adminHuman = createHoloHuman(0x10b981, false, true);
+adminHuman.grp.position.copy(adminPos);
+scene.add(adminHuman.grp);
+
+// Smooth overhead Linear-motion telemetry arc connecting Driver -> Student -> Admin (NO boxes!)
+const arcCurve = new THREE.CatmullRomCurve3([
+  driverHuman.grp.position.clone().add(new THREE.Vector3(0, 3.2, 0)),
+  routeCurve.getPointAt(0.35).add(new THREE.Vector3(0, 6.2, 0)),
+  studentHuman.grp.position.clone().add(new THREE.Vector3(0, 3.2, 0)),
+  routeCurve.getPointAt(0.75).add(new THREE.Vector3(0, 5.8, 0)),
+  adminHuman.grp.position.clone().add(new THREE.Vector3(0, 3.2, 0)),
+]);
+const arcLine = new THREE.Mesh(
+  new THREE.TubeGeometry(arcCurve, 90, 0.08, 8, false),
+  new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 })
+);
+scene.add(arcLine);
+
+// Animated glowing telemetry pulse spheres gliding along the human-to-human arc
+const arcPackets = [0, 0.33, 0.66].map(() => {
+  const s = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+  scene.add(s);
+  return s;
 });
 
-const pipeLines = [], packets = [];
-for (let i = 0; i < nodes.length - 1; i++) {
-  const line = new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints([nodes[i].exp, nodes[i + 1].exp]),
-    new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.78 })
-  );
-  scene.add(line);
-  pipeLines.push({ line, a: nodes[i], b: nodes[i + 1] });
-  const pkt = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-  scene.add(pkt);
-  packets.push(pkt);
-}
-
-// --- 6. ROLE-BASED FLOW PRESETS (Linear-Motion smooth camera glide) ---
+// --- 6. ROLE FLOW & AUTO-STORY ENGINE ---
 const ROLE_INFO = {
   driver: {
     lbl: '1 • Driver Situation',
-    kicker: '1 • DRIVER SITUATION (ORIGIN & STREAM)',
-    title: 'One-Tap Trip & Filtered GPS',
-    desc: 'The driver taps Start Trip. Client GPS + IMU readings pass through EnhancedKalmanFilter and stream at 1 Hz via Socket.IO.',
-    pills: ['DriverDashboard.jsx', 'Kalman + IMU', 'send-location (1 Hz)'],
-    cam: new THREE.Vector3(-26, 12, 32),
-    look: new THREE.Vector3(-24, 3.5, 11),
+    kicker: '1 • DRIVER SITUATION (START TRIP)',
+    title: 'Driver Shares Live GPS',
+    desc: 'Driver taps Start Trip. Live GPS + IMU readings are smoothed by the Kalman filter and broadcast every second over Socket.IO.',
+    pills: ['One-Tap Trip Start', 'Kalman-Smoothed GPS', '1 Hz Live Stream'],
+    cam: new THREE.Vector3(-27, 9.5, 31),
+    look: new THREE.Vector3(-25, 2.2, 14),
   },
   student: {
-    lbl: '2 • Student (User) Situation',
-    kicker: '2 • STUDENT SITUATION (STOP & ATTENDANCE)',
-    title: 'Live Map ETA & 10-Min Lock',
-    desc: 'Students watch the live bus on Leaflet maps with Dijkstra + Haversine stop ETAs, and confirm boarding before the 10-minute auto-lock.',
-    pills: ['StudentDashboard.jsx', 'Dijkstra + Haversine', 'OPEN → LOCKED (10m)'],
-    cam: new THREE.Vector3(8, 12, 20),
-    look: new THREE.Vector3(10, 3.5, -2),
+    lbl: '2 • Student Situation',
+    kicker: '2 • STUDENT SITUATION (AT BUS STOP)',
+    title: 'Student Sees Live ETA & Auto-Lock',
+    desc: 'Student sees the bus approaching on the map with live Dijkstra + Haversine ETA, and marks attendance before the 10-minute auto-lock.',
+    pills: ['Live Map Position', 'Countdown ETA', '10-Min Auto-Lock'],
+    cam: new THREE.Vector3(7, 9.5, 19),
+    look: new THREE.Vector3(7, 2.2, 1),
   },
   admin: {
     lbl: '3 • Admin Situation',
     kicker: '3 • ADMIN SITUATION (CAMPUS COMMAND)',
-    title: 'Multi-Bus Fleet & Redis Cache',
-    desc: 'Transport administrators monitor all active buses simultaneously on one fleet map backed by Redis (600s TTL) and SQLite attendance records.',
-    pills: ['AdminDashboard.jsx', 'Redis 600s TTL', 'SQLite is_locked = 1'],
-    cam: new THREE.Vector3(24, 15, 10),
-    look: new THREE.Vector3(34, 3.5, -18),
+    title: 'Admin Oversees Entire Fleet',
+    desc: 'Transport Admin sees all active buses cached in Redis on one unified Fleet Map alongside locked SQLite attendance logs.',
+    pills: ['All Buses Live', 'Redis 600s Cache', 'Locked Attendance'],
+    cam: new THREE.Vector3(21, 12.5, 6),
+    look: new THREE.Vector3(32, 2.4, -17),
   },
   overall: {
-    lbl: '4 • Overall System',
-    kicker: '4 • OVERALL CONNECTED FLOW',
-    title: 'Unified Campus Transit Network',
-    desc: 'Driver telemetry, Dijkstra ETA routing, Redis caching, Student live tracking, and Admin fleet oversight—all synchronized in real time.',
-    pills: ['Driver → Server', 'Redis + Dijkstra', 'Student + Admin'],
-    cam: new THREE.Vector3(-2, 31, 58),
-    look: new THREE.Vector3(0, 2.5, -2),
+    lbl: '4 • Overall Story',
+    kicker: '4 • OVERALL CONNECTED STORY',
+    title: 'One Connected Campus Journey',
+    desc: 'Driver, Student, and Admin connected in real time—eliminating stop-side guessing, fleet blind spots, and manual attendance errors.',
+    pills: ['1. Driver Shares', '2. Student Tracks', '3. Admin Monitors'],
+    cam: new THREE.Vector3(-2, 29, 55),
+    look: new THREE.Vector3(0, 2.2, -2),
   },
 };
 
 let flowMode = 'overall';
-let isExploded = true, isPulsing = true, isLocked = false, showHud = true;
-let explodeBlend = 1.0;
+let autoStory = false, autoTimer = 0;
+let isLocked = false, showHud = true;
 
-const flyPos = new THREE.Vector3(-2, 31, 58);
+const flyPos = new THREE.Vector3(-2, 29, 55);
 let yaw = 0.0, pitch = -0.45;
 const keys = {};
 
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   keys[k] = true;
-  if (k === '1') setFlow('driver');
-  if (k === '2') setFlow('student');
-  if (k === '3') setFlow('admin');
-  if (k === '4') setFlow('overall');
-  if (k === 'f') setFlow('fly');
-  if (k === 'c') setFlow('chase');
-  if (k === 'e') toggleExplode();
-  if (k === 'p') togglePulse();
+  if (k === '1') { autoStory = false; setFlow('driver'); }
+  if (k === '2') { autoStory = false; setFlow('student'); }
+  if (k === '3') { autoStory = false; setFlow('admin'); }
+  if (k === '4') { autoStory = false; setFlow('overall'); }
+  if (k === 'a') toggleAuto();
+  if (k === 'f') { autoStory = false; setFlow('fly'); }
+  if (k === 'c') { autoStory = false; setFlow('chase'); }
   if (k === 'l') toggleLock();
   if (k === 'h') toggleHud();
 });
@@ -405,12 +470,14 @@ canvas.addEventListener('mousedown', e => { dragging = true; lx = e.clientX; ly 
 window.addEventListener('mouseup', () => { dragging = false; });
 window.addEventListener('mousemove', e => {
   if (!dragging) return;
+  autoStory = false;
   if (flowMode !== 'fly') setFlow('fly');
   yaw -= (e.clientX - lx) * 0.0045;
   pitch = Math.max(-1.2, Math.min(1.2, pitch - (e.clientY - ly) * 0.0045));
   lx = e.clientX; ly = e.clientY;
 });
 canvas.addEventListener('wheel', e => {
+  autoStory = false;
   if (flowMode !== 'fly') setFlow('fly');
   const fwd = new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
   flyPos.addScaledVector(fwd, -e.deltaY * 0.025);
@@ -421,6 +488,7 @@ window.setFlow = m => {
   ['btnDriver', 'btnStudent', 'btnAdmin', 'btnOverall', 'btnFly', 'btnChase'].forEach(id => {
     document.getElementById(id).classList.remove('active');
   });
+  document.getElementById('btnAuto').classList.toggle('active', autoStory);
   const mapBtn = { driver: 'btnDriver', student: 'btnStudent', admin: 'btnAdmin', overall: 'btnOverall', fly: 'btnFly', chase: 'btnChase' };
   document.getElementById(mapBtn[m]).classList.add('active');
 
@@ -441,29 +509,33 @@ window.setFlow = m => {
   }
 };
 
-window.toggleExplode = () => { isExploded = !isExploded; document.getElementById('btnExplode').classList.toggle('active', isExploded); };
-window.togglePulse = () => { isPulsing = !isPulsing; document.getElementById('btnPulse').classList.toggle('active', isPulsing); };
+window.toggleAuto = () => {
+  autoStory = !autoStory;
+  autoTimer = 0;
+  document.getElementById('btnAuto').classList.toggle('active', autoStory);
+  if (autoStory) setFlow('driver');
+};
+
 window.toggleHud = () => {
   showHud = !showHud;
   ['hudTop', 'hudRight', 'roleCard'].forEach(id => { document.getElementById(id).style.opacity = showHud ? '1' : '0'; });
   document.getElementById('btnHud').classList.toggle('active', showHud);
 };
+
 window.toggleLock = () => {
   isLocked = !isLocked;
   document.getElementById('btnLock').classList.toggle('active', isLocked);
   const stat = document.getElementById('lockStat');
-  const tag4 = document.getElementById('tag4');
-  const tag4Val = document.getElementById('tag4Val');
+  const admLbl = document.getElementById('admLockLbl');
+  const tagAdmin = document.getElementById('tagAdmin');
   if (isLocked) {
     stat.textContent = 'LOCKED (is_locked = 1)'; stat.style.color = '#fb7185';
-    tag4.style.borderColor = 'rgba(244,63,94,0.85)';
-    tag4Val.textContent = 'Fleet Map • LOCKED';
-    nodes[3].mesh.children[1].material.color.setHex(0xf43f5e);
+    admLbl.textContent = 'LOCKED (10:00)'; admLbl.style.color = '#fda4af';
+    tagAdmin.style.borderColor = 'rgba(244,63,94,0.85)';
   } else {
     stat.textContent = 'OPEN (00:00–10:00)'; stat.style.color = '#34d399';
-    tag4.style.borderColor = 'rgba(16,185,129,0.75)';
-    tag4Val.textContent = 'Fleet Map • Attendance OPEN';
-    nodes[3].mesh.children[1].material.color.setHex(0x10b981);
+    admLbl.textContent = 'Fleet Live • OPEN'; admLbl.style.color = '#34d399';
+    tagAdmin.style.borderColor = 'rgba(16,185,129,0.75)';
   }
 };
 
@@ -477,12 +549,20 @@ function projectLabel(pos, id) {
 }
 
 let clock = 0;
+const storySeq = ['driver', 'student', 'admin', 'overall'];
+
 function updateScene(dt = 0.016) {
   clock += dt;
-  explodeBlend += ((isExploded ? 1 : 0) - explodeBlend) * 0.08;
 
-  const u1 = (clock * 0.045 + 0.25) % 1;
-  const u2 = (clock * 0.045 + 0.72) % 1;
+  if (autoStory) {
+    autoTimer += dt;
+    const step = Math.floor(autoTimer / 5.0) % storySeq.length;
+    if (flowMode !== storySeq[step]) setFlow(storySeq[step]);
+  }
+
+  // Move 3D Buses along route
+  const u1 = (clock * 0.042 + 0.18) % 1;
+  const u2 = (clock * 0.042 + 0.68) % 1;
   [[heroBus, u1], [fleetBus2, u2]].forEach(([b, u]) => {
     const p = routeCurve.getPointAt(u);
     const tng = routeCurve.getTangentAt(u);
@@ -495,16 +575,24 @@ function updateScene(dt = 0.016) {
     b.wave.material.opacity = (1 - wp) * 0.85;
   });
 
-  nodes.forEach((n, idx) => {
-    n.mesh.position.lerpVectors(n.base, n.exp, explodeBlend);
-    n.mesh.position.y += Math.sin(clock * 1.8 + idx) * 0.14;
+  // Live ETA countdown relative to Student Stop (u=0.58)
+  const distToStop = u1 <= 0.58 ? (0.58 - u1) : (1.58 - u1);
+  const etaMin = Math.max(1, Math.ceil(distToStop * 10));
+  const etaTxt = distToStop < 0.06 ? 'Arriving Now' : `${etaMin} min`;
+  document.getElementById('etaStat').textContent = etaTxt;
+  document.getElementById('stuEtaLbl').textContent = `ETA: ${etaTxt}`;
+
+  // Subtle breathing/waving motion on the 3D holographic humans
+  [driverHuman, studentHuman, adminHuman].forEach((h, i) => {
+    h.grp.position.y = 0.1 + Math.sin(clock * 2.2 + i) * 0.06;
+    const rs = 1 + ((clock * 0.7 + i * 0.3) % 1) * 0.35;
+    h.ring.scale.set(rs, rs, 1);
   });
-  pipeLines.forEach((pc, i) => {
-    const pA = pc.a.mesh.position, pB = pc.b.mesh.position;
-    pc.line.geometry.setFromPoints([pA, pB]);
-    const pkt = packets[i];
-    pkt.visible = isPulsing;
-    if (isPulsing) pkt.position.lerpVectors(pA, pB, (clock * 0.7 + i * 0.25) % 1);
+
+  // Animate glowing telemetry spheres along the Driver -> Student -> Admin arc
+  arcPackets.forEach((s, i) => {
+    const u = (clock * 0.28 + i * 0.33) % 1;
+    s.position.copy(arcCurve.getPointAt(u));
   });
 
   if (flowMode === 'fly') {
@@ -527,14 +615,15 @@ function updateScene(dt = 0.016) {
     currentLookAt.lerp(bp.clone().add(new THREE.Vector3(0, 1.5, 0)), 0.1);
     camera.lookAt(currentLookAt);
   } else {
-    // Smooth Linear-eased camera glide between Driver -> Student -> Admin -> Overall
     camera.position.lerp(targetCamPos, 0.07);
     currentLookAt.lerp(targetLookAt, 0.07);
     camera.lookAt(currentLookAt);
   }
 
   renderer.render(scene, camera);
-  nodes.forEach(n => projectLabel(n.mesh.position.clone().add(new THREE.Vector3(0, 0.85, 0)), n.id));
+  projectLabel(driverHuman.grp.position.clone().add(new THREE.Vector3(0, 3.6, 0)), 'tagDriver');
+  projectLabel(studentHuman.grp.position.clone().add(new THREE.Vector3(0, 3.6, 0)), 'tagStudent');
+  projectLabel(adminHuman.grp.position.clone().add(new THREE.Vector3(0, 3.6, 0)), 'tagAdmin');
 }
 
 function loop() {
@@ -547,7 +636,6 @@ window.__snap = () => {
   camera.position.copy(ROLE_INFO.overall.cam);
   currentLookAt.copy(ROLE_INFO.overall.look);
   clock = 1.6;
-  isExploded = true; explodeBlend = 1.0; isPulsing = true;
   updateScene(0);
 };
 
