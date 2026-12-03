@@ -8,7 +8,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     width: 100%; height: 100%; overflow: hidden;
-    background: #020612;
+    background: #030816;
     color: #e2e8f0;
     font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     user-select: none;
@@ -18,7 +18,7 @@
 
   .vignette {
     position: absolute; inset: 0; pointer-events: none;
-    background: radial-gradient(circle at 50% 50%, transparent 52%, rgba(2, 6, 18, 0.72) 100%);
+    background: radial-gradient(circle at 50% 50%, transparent 56%, rgba(2, 6, 18, 0.65) 100%);
   }
 
   .hud-top {
@@ -28,27 +28,27 @@
   .sys-badge {
     display: inline-flex; align-items: center; gap: 9px;
     padding: 7px 16px; border-radius: 999px;
-    background: rgba(6, 18, 38, 0.85);
-    border: 1px solid rgba(34, 211, 238, 0.48);
+    background: rgba(6, 18, 38, 0.88);
+    border: 1px solid rgba(34, 211, 238, 0.55);
     color: #22d3ee; font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
   }
   .sys-dot { width: 8px; height: 8px; border-radius: 50%; background: #22d3ee; box-shadow: 0 0 10px #22d3ee; }
   .hud-title {
     margin-top: 10px; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; color: #f8fafc;
-    text-shadow: 0 0 22px rgba(34, 211, 238, 0.30);
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6);
   }
   .hud-sub { margin-top: 4px; font-size: 13px; color: #94a3b8; letter-spacing: 0.03em; }
 
   .hud-right {
     position: absolute; top: 24px; right: 32px; z-index: 10;
-    width: 300px; padding: 16px 18px; border-radius: 16px;
-    background: rgba(6, 18, 38, 0.82); backdrop-filter: blur(12px);
-    border: 1px solid rgba(34, 211, 238, 0.30);
+    width: 295px; padding: 16px 18px; border-radius: 16px;
+    background: rgba(6, 18, 38, 0.86); backdrop-filter: blur(12px);
+    border: 1px solid rgba(34, 211, 238, 0.35);
     transition: opacity 0.25s ease;
   }
   .stat-row {
     display: flex; justify-content: space-between; align-items: center;
-    padding: 7px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    padding: 7px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.14);
     font-size: 12px;
   }
   .stat-row:last-child { border-bottom: none; }
@@ -58,10 +58,10 @@
   .node-tag {
     position: absolute; z-index: 8; pointer-events: none;
     transform: translate(-50%, -100%);
-    padding: 8px 13px; border-radius: 10px;
-    background: rgba(4, 15, 34, 0.88); backdrop-filter: blur(8px);
-    border: 1px solid rgba(34, 211, 238, 0.55);
-    box-shadow: 0 0 18px rgba(34, 211, 238, 0.16);
+    padding: 8px 14px; border-radius: 10px;
+    background: rgba(4, 14, 32, 0.92); backdrop-filter: blur(8px);
+    border: 1.5px solid rgba(34, 211, 238, 0.65);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55);
     white-space: nowrap;
   }
   .node-tag .nt-k { font-size: 10px; font-weight: 800; letter-spacing: 0.1em; color: #38bdf8; text-transform: uppercase; }
@@ -71,14 +71,14 @@
     position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%);
     display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
     padding: 9px 14px; border-radius: 999px;
-    background: rgba(6, 18, 38, 0.90); backdrop-filter: blur(12px);
-    border: 1px solid rgba(34, 211, 238, 0.35);
+    background: rgba(6, 18, 38, 0.92); backdrop-filter: blur(12px);
+    border: 1px solid rgba(34, 211, 238, 0.4);
     z-index: 20; max-width: 96vw;
   }
   .btn {
     border: 1px solid rgba(34, 211, 238, 0.35);
-    background: rgba(15, 23, 42, 0.85); color: #e2e8f0;
-    padding: 8px 15px; border-radius: 999px; cursor: pointer;
+    background: rgba(15, 23, 42, 0.88); color: #e2e8f0;
+    padding: 8px 14px; border-radius: 999px; cursor: pointer;
     font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
     transition: all 0.2s ease;
   }
@@ -93,12 +93,12 @@
 <div class="hud-top" id="hudTop">
   <div class="sys-badge"><span class="sys-dot"></span> 3D Holographic Transit Space • HK41-20261124-0009</div>
   <div class="hud-title">College Bus Tracking &amp; Attendance Blueprint</div>
-  <div class="hud-sub">WASD / Arrows: Fly Space • Q/Space &amp; C: Up/Down • Drag: Look • Scroll: Zoom • [1] Fly [2] Bus Chase [3] Guided Tour</div>
+  <div class="hud-sub">[1] Free-Fly (WASD/Mouse) • [2] Follow Bus • [3] Space Tour • [4] Full Overview • [E] Explode • [P] Pulse • [L] Lock</div>
 </div>
 
 <div class="hud-right" id="hudRight">
   <div style="font-size:11px; font-weight:800; color:#38bdf8; letter-spacing:0.1em; margin-bottom:6px;">LIVE SYSTEM TELEMETRY</div>
-  <div class="stat-row"><span class="stat-lbl">Camera Mode</span><span class="stat-val" id="camModeLbl">Guided Space Tour</span></div>
+  <div class="stat-row"><span class="stat-lbl">Camera Mode</span><span class="stat-val" id="camModeLbl">Full Blueprint Overview</span></div>
   <div class="stat-row"><span class="stat-lbl">Active Bus</span><span class="stat-val">TS-08-VNR-R1</span></div>
   <div class="stat-row"><span class="stat-lbl">GPS Smoothing</span><span class="stat-val">Kalman + IMU</span></div>
   <div class="stat-row"><span class="stat-lbl">ETA Engine</span><span class="stat-val">Dijkstra + Haversine</span></div>
@@ -106,15 +106,16 @@
   <div class="stat-row"><span class="stat-lbl">Attendance Lock</span><span class="stat-val" id="lockStat" style="color:#34d399;">OPEN (00:00–10:00)</span></div>
 </div>
 
-<div class="node-tag" id="tag1"><div class="nt-k">01 • Stop Pickup</div><div class="nt-v">Driver GPS + Kalman Filter</div></div>
-<div class="node-tag" id="tag2"><div class="nt-k">02 • WebSocket Stream</div><div class="nt-v">Socket.IO (1 Hz)</div></div>
-<div class="node-tag" id="tag3"><div class="nt-k">03 • City Routing Hub</div><div class="nt-v">Dijkstra ETA + Redis Cache</div></div>
-<div class="node-tag" id="tag4" style="border-color:rgba(16,185,129,0.7);"><div class="nt-k" style="color:#34d399;">04 • Campus Gate</div><div class="nt-v" id="tag4Val">Student Map • OPEN</div></div>
+<div class="node-tag" id="tag1"><div class="nt-k">01 • Bus Stop Pickup</div><div class="nt-v">Driver GPS + Kalman Filter</div></div>
+<div class="node-tag" id="tag2"><div class="nt-k">02 • WebSocket Core</div><div class="nt-v">Socket.IO (1 Hz Stream)</div></div>
+<div class="node-tag" id="tag3"><div class="nt-k">03 • City Routing Hub</div><div class="nt-v">Dijkstra ETA + Redis (600s)</div></div>
+<div class="node-tag" id="tag4" style="border-color:rgba(16,185,129,0.75);"><div class="nt-k" style="color:#34d399;">04 • Campus Arrival</div><div class="nt-v" id="tag4Val">Student Map • OPEN</div></div>
 
 <div class="controls-bar">
-  <button class="btn" id="btnFly" onclick="setMode('fly')">[1] Free-Fly (WASD)</button>
-  <button class="btn" id="btnChase" onclick="setMode('chase')">[2] Follow 3D Bus</button>
-  <button class="btn active" id="btnTour" onclick="setMode('tour')">[3] Guided Space Tour</button>
+  <button class="btn" id="btnFly" onclick="setMode('fly')">[1] Free-Fly</button>
+  <button class="btn" id="btnChase" onclick="setMode('chase')">[2] Follow Bus</button>
+  <button class="btn" id="btnTour" onclick="setMode('tour')">[3] Space Tour</button>
+  <button class="btn active" id="btnOver" onclick="setMode('overview')">[4] Overview</button>
   <button class="btn active" id="btnExplode" onclick="toggleExplode()">[E] Explode</button>
   <button class="btn active" id="btnPulse" onclick="togglePulse()">[P] Pulse</button>
   <button class="btn" id="btnLock" onclick="toggleLock()">[L] 10-Min Lock</button>
@@ -129,10 +130,10 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x020612);
-scene.fog = new THREE.FogExp2(0x020612, 0.0085);
+scene.background = new THREE.Color(0x030816);
+scene.fog = new THREE.FogExp2(0x030816, 0.0062);
 
-const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 320);
+const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.2, 320);
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -140,115 +141,125 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-function holoBox(w, h, d, color = 0x22d3ee, fillOpacity = 0.08, edgeOpacity = 0.82) {
+// Opaque dark core + glowing cyan edge wireframe (prevents visual bleed/clutter)
+function solidHoloBox(w, h, d, edgeCol = 0x22d3ee, coreCol = 0x051024, coreOpacity = 0.82, edgeOpacity = 0.92) {
   const grp = new THREE.Group();
   const geo = new THREE.BoxGeometry(w, h, d);
-  const fill = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: fillOpacity }));
+  const fill = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: coreCol, transparent: true, opacity: coreOpacity }));
   const edges = new THREE.LineSegments(
     new THREE.EdgesGeometry(geo),
-    new THREE.LineBasicMaterial({ color, transparent: true, opacity: edgeOpacity })
+    new THREE.LineBasicMaterial({ color: edgeCol, transparent: true, opacity: edgeOpacity })
   );
   grp.add(fill, edges);
   return grp;
 }
 
-// --- 1. EXPANSIVE 3D HOLOGRAPHIC SPACE FLOOR & STARFIELD ---
-const grid = new THREE.GridHelper(180, 90, 0x0e7490, 0x07253b);
+// --- 1. CLEAN BLUEPRINT FLOOR GRID ---
+const grid = new THREE.GridHelper(160, 80, 0x0e7490, 0x072338);
 grid.position.y = -0.05;
 scene.add(grid);
 
-// Subtle spatial blueprint particles floating in 3D space
-const starGeo = new THREE.BufferGeometry();
-const starPos = [];
-for (let i = 0; i < 650; i++) {
-  starPos.push((Math.random() - 0.5) * 200, Math.random() * 55 + 1, (Math.random() - 0.5) * 200);
-}
-starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.28, transparent: true, opacity: 0.45 })));
-
-// --- 2. CURVED 3D TRANSIT ROUTE NETWORK ---
+// --- 2. CURVED 3D TRANSIT ROUTE & CLEAN ROAD BORDERS ---
 const routeCurve = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(-48, 0.1, 24),
-  new THREE.Vector3(-24, 0.1, 18),
-  new THREE.Vector3(-4, 0.1, 4),
-  new THREE.Vector3(18, 0.1, -8),
-  new THREE.Vector3(44, 0.1, -22),
+  new THREE.Vector3(-36, 0.08, 16),
+  new THREE.Vector3(-18, 0.08, 11),
+  new THREE.Vector3(0, 0.08, 2),
+  new THREE.Vector3(18, 0.08, -7),
+  new THREE.Vector3(36, 0.08, -16),
 ]);
 
-// Road wireframe ribbon + glowing center spline
-const roadPts = routeCurve.getPoints(160);
+const roadPts = routeCurve.getPoints(120);
 for (let i = 0; i < roadPts.length - 1; i++) {
   const p1 = roadPts[i], p2 = roadPts[i + 1];
-  const len = p1.distanceTo(p2) + 0.12;
+  const len = p1.distanceTo(p2) + 0.14;
   const seg = new THREE.Mesh(
-    new THREE.BoxGeometry(len, 0.06, 4.6),
-    new THREE.MeshBasicMaterial({ color: 0x0c4a6e, transparent: true, opacity: 0.32 })
+    new THREE.BoxGeometry(len, 0.08, 4.8),
+    new THREE.MeshBasicMaterial({ color: 0x0a1e3a, transparent: true, opacity: 0.85 })
   );
   seg.position.copy(p1).lerp(p2, 0.5);
-  seg.lookAt(p2.x, 0.1, p2.z);
+  seg.lookAt(p2.x, 0.08, p2.z);
   seg.rotateY(Math.PI / 2);
   scene.add(seg);
 }
 
+// Glowing cyan route spine
 const routeTube = new THREE.Mesh(
-  new THREE.TubeGeometry(routeCurve, 140, 0.18, 8, false),
-  new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.9 })
+  new THREE.TubeGeometry(routeCurve, 120, 0.16, 8, false),
+  new THREE.MeshBasicMaterial({ color: 0x22d3ee })
 );
-routeTube.position.y = 0.25;
+routeTube.position.y = 0.22;
 scene.add(routeTube);
 
-// --- 3. HOLOGRAPHIC COLLEGE-CITY SKYLINE, TREES, & CAMPUS ARCH ---
+// Glowing Stop Rings along the road
+[0.10, 0.40, 0.68].forEach(u => {
+  const sp = routeCurve.getPointAt(u);
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(1.1, 1.35, 32),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(sp.x, 0.18, sp.z);
+  scene.add(ring);
+});
+
+// --- 3. CLEAN ARCHITECTURAL SKYLINE (Behind road z < -2, never blocking camera!) ---
 const cityCoords = [
-  [-40, 8, 7, 14, 6], [-28, -2, 6, 18, 6], [-18, 28, 7, 11, 7], [-10, -10, 8, 22, 6],
-  [4, 18, 7, 15, 6], [14, -22, 8, 17, 7], [28, 8, 7, 12, 6], [-36, -16, 9, 13, 8],
-  [38, -2, 6, 10, 6], [-6, 30, 8, 9, 6], [22, 22, 7, 14, 7]
+  [-32, -2, 6, 8, 5], [-20, -6, 6.5, 11, 5.5], [-8, -11, 7, 13, 6],
+  [6, -16, 6.5, 10, 5.5], [18, -22, 7, 12, 6], [-28, 26, 6, 6, 5], [14, 14, 6, 5.5, 5]
 ];
-cityCoords.forEach(([x, z, w, h, d], idx) => {
-  const b = holoBox(w, h, d, idx % 3 === 0 ? 0x38bdf8 : 0x0ea5e9, 0.06, 0.55);
+cityCoords.forEach(([x, z, w, h, d]) => {
+  const b = solidHoloBox(w, h, d, 0x0ea5e9, 0x040d1f, 0.86, 0.55);
   b.position.set(x, h / 2, z);
   scene.add(b);
 });
 
-// Holographic Campus Quad & Entrance Archway at end of route
-const campusLawn = holoBox(32, 0.2, 26, 0x10b981, 0.10, 0.65);
-campusLawn.position.set(40, 0.1, -24);
-scene.add(campusLawn);
+// Bus Stop Shelter at u=0.10
+const stopPos = routeCurve.getPointAt(0.10);
+const shelter = solidHoloBox(3.4, 2.4, 1.6, 0x38bdf8, 0x071a33, 0.7, 0.95);
+shelter.position.set(stopPos.x - 1.0, 1.2, stopPos.z + 3.8);
+scene.add(shelter);
 
-const campusHall = holoBox(14, 9, 8, 0x34d399, 0.10, 0.85);
-campusHall.position.set(44, 4.5, -32);
+// Campus Quad & Entrance Archway at end of route (u=0.88)
+const campusQuad = solidHoloBox(24, 0.2, 18, 0x10b981, 0x041f1a, 0.75, 0.85);
+campusQuad.position.set(34, 0.1, -18);
+scene.add(campusQuad);
+
+const campusHall = solidHoloBox(12, 7.5, 6.5, 0x34d399, 0x05241e, 0.88, 0.92);
+campusHall.position.set(38, 3.75, -24);
 scene.add(campusHall);
 
 const gatePos = routeCurve.getPointAt(0.84);
 const gateTan = routeCurve.getTangentAt(0.84);
 const gateGrp = new THREE.Group();
-const pL = holoBox(0.5, 4.2, 0.5, 0x22d3ee, 0.25, 0.95); pL.position.set(0, 2.1, -2.8);
-const pR = holoBox(0.5, 4.2, 0.5, 0x22d3ee, 0.25, 0.95); pR.position.set(0, 2.1, 2.8);
-const topBar = holoBox(0.7, 0.9, 6.4, 0x38bdf8, 0.30, 0.95); topBar.position.set(0, 4.2, 0);
+const pL = solidHoloBox(0.5, 4.0, 0.5, 0x22d3ee, 0x061b33, 0.9, 1.0); pL.position.set(0, 2.0, -2.7);
+const pR = solidHoloBox(0.5, 4.0, 0.5, 0x22d3ee, 0x061b33, 0.9, 1.0); pR.position.set(0, 2.0, 2.7);
+const topBar = solidHoloBox(0.65, 0.85, 6.2, 0x38bdf8, 0x082544, 0.9, 1.0); topBar.position.set(0, 4.0, 0);
 gateGrp.add(pL, pR, topBar);
 gateGrp.position.copy(gatePos);
 gateGrp.lookAt(gatePos.clone().add(gateTan));
 gateGrp.rotateY(Math.PI / 2);
 scene.add(gateGrp);
 
-// --- 4. DETAILED HOLOGRAPHIC 3D BUSES TRAVELLING THE NETWORK ---
+// --- 4. CRISP, HIGH-CONTRAST HOLOGRAPHIC 3D BUSES ---
 function createHoloBus(accentColor = 0x22d3ee) {
   const grp = new THREE.Group();
-  const lower = holoBox(5.4, 0.75, 2.15, accentColor, 0.18, 0.95); lower.position.y = 0.72;
-  const upper = holoBox(5.35, 0.92, 2.10, 0x38bdf8, 0.12, 0.95); upper.position.y = 1.54;
-  const beacon = holoBox(0.45, 0.22, 0.45, 0xf59e0b, 0.55, 1.0); beacon.position.set(1.8, 2.12, 0);
+  const lower = solidHoloBox(5.4, 0.78, 2.15, accentColor, 0x09223e, 0.92, 1.0); lower.position.y = 0.74;
+  const upper = solidHoloBox(5.35, 0.92, 2.10, 0x7dd3fc, 0x0c2d4f, 0.88, 1.0); upper.position.y = 1.56;
+  const beacon = solidHoloBox(0.45, 0.24, 0.45, 0xfbbf24, 0x78350f, 0.95, 1.0); beacon.position.set(1.8, 2.14, 0);
   grp.add(lower, upper, beacon);
 
   for (let i = 0; i < 5; i++) {
-    const win = holoBox(0.74, 0.58, 2.14, 0x7dd3fc, 0.20, 0.85);
-    win.position.set(-1.9 + i * 0.94, 1.52, 0);
+    const win = solidHoloBox(0.74, 0.56, 2.14, 0x38bdf8, 0x030c1a, 0.95, 0.9);
+    win.position.set(-1.9 + i * 0.94, 1.54, 0);
     grp.add(win);
   }
 
   const busWheels = [];
-  const wGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.28, 18).rotateX(Math.PI / 2);
+  const wGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.30, 18).rotateX(Math.PI / 2);
   const wEdges = new THREE.EdgesGeometry(wGeo);
   [[-1.65, 0.45, 1.08], [1.65, 0.45, 1.08], [-1.65, 0.45, -1.08], [1.65, 0.45, -1.08]].forEach(([wx, wy, wz]) => {
     const wg = new THREE.Group();
+    wg.add(new THREE.Mesh(wGeo, new THREE.MeshBasicMaterial({ color: 0x040d1d })));
     wg.add(new THREE.LineSegments(wEdges, new THREE.LineBasicMaterial({ color: accentColor })));
     wg.position.set(wx, wy, wz);
     grp.add(wg);
@@ -256,11 +267,11 @@ function createHoloBus(accentColor = 0x22d3ee) {
   });
 
   const wave = new THREE.Mesh(
-    new THREE.RingGeometry(0.45, 0.65, 36),
-    new THREE.MeshBasicMaterial({ color: accentColor, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    new THREE.RingGeometry(0.5, 0.72, 36),
+    new THREE.MeshBasicMaterial({ color: accentColor, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
   );
   wave.rotation.x = -Math.PI / 2;
-  wave.position.set(1.8, 2.25, 0);
+  wave.position.set(1.8, 2.28, 0);
   grp.add(wave);
   scene.add(grp);
   return { grp, busWheels, wave };
@@ -269,16 +280,16 @@ function createHoloBus(accentColor = 0x22d3ee) {
 const heroBus = createHoloBus(0x22d3ee);
 const fleetBus2 = createHoloBus(0x10b981);
 
-// --- 5. SPATIAL 3D ARCHITECTURE NODES ALONG THE CITY ---
+// --- 5. SPATIAL ARCHITECTURE STATIONS (Clearly spaced & always visible) ---
 const nodes = [
-  { id: 'tag1', base: routeCurve.getPointAt(0.14).add(new THREE.Vector3(0, 3.0, 0)), exp: routeCurve.getPointAt(0.14).add(new THREE.Vector3(-2, 6.8, 3)), col: 0x38bdf8 },
-  { id: 'tag2', base: routeCurve.getPointAt(0.38).add(new THREE.Vector3(0, 3.0, 0)), exp: routeCurve.getPointAt(0.38).add(new THREE.Vector3(0, 8.2, -3)), col: 0x22d3ee },
-  { id: 'tag3', base: routeCurve.getPointAt(0.64).add(new THREE.Vector3(0, 3.0, 0)), exp: routeCurve.getPointAt(0.64).add(new THREE.Vector3(1, 8.2, -3)), col: 0xf59e0b },
-  { id: 'tag4', base: routeCurve.getPointAt(0.88).add(new THREE.Vector3(0, 3.5, 0)), exp: routeCurve.getPointAt(0.88).add(new THREE.Vector3(2, 7.2, 2)), col: 0x10b981 },
+  { id: 'tag1', base: routeCurve.getPointAt(0.10).add(new THREE.Vector3(0, 3.2, 0)), exp: routeCurve.getPointAt(0.10).add(new THREE.Vector3(0, 7.2, 2)), col: 0x38bdf8 },
+  { id: 'tag2', base: routeCurve.getPointAt(0.38).add(new THREE.Vector3(0, 3.2, 0)), exp: routeCurve.getPointAt(0.38).add(new THREE.Vector3(0, 8.6, 0)), col: 0x22d3ee },
+  { id: 'tag3', base: routeCurve.getPointAt(0.66).add(new THREE.Vector3(0, 3.2, 0)), exp: routeCurve.getPointAt(0.66).add(new THREE.Vector3(0, 8.6, 0)), col: 0xf59e0b },
+  { id: 'tag4', base: routeCurve.getPointAt(0.90).add(new THREE.Vector3(0, 3.5, 0)), exp: routeCurve.getPointAt(0.90).add(new THREE.Vector3(0, 7.2, 1)), col: 0x10b981 },
 ];
 
 nodes.forEach(n => {
-  n.mesh = holoBox(2.4, 1.05, 1.5, n.col, 0.18, 0.95);
+  n.mesh = solidHoloBox(2.4, 1.05, 1.5, n.col, 0x06162c, 0.9, 1.0);
   n.mesh.position.copy(n.exp);
   scene.add(n.mesh);
 });
@@ -287,24 +298,23 @@ const pipeLines = [], packets = [];
 for (let i = 0; i < nodes.length - 1; i++) {
   const line = new THREE.Line(
     new THREE.BufferGeometry().setFromPoints([nodes[i].exp, nodes[i + 1].exp]),
-    new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.65 })
+    new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.78 })
   );
   scene.add(line);
   pipeLines.push({ line, a: nodes[i], b: nodes[i + 1] });
 
-  const pkt = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+  const pkt = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
   scene.add(pkt);
   packets.push(pkt);
 }
 
-// --- 6. FREE-FLY, CHASE BUS, & GUIDED TOUR CAMERA ENGINE ---
-let camMode = 'tour'; // fly | chase | tour
+// --- 6. CAMERA MODES (Overview default so everything is crystal clear!) ---
+let camMode = 'overview'; // fly | chase | tour | overview
 let isExploded = true, isPulsing = true, isLocked = false, showHud = true;
 let explodeBlend = 1.0;
 
-// Free-fly camera state
-const flyPos = new THREE.Vector3(-18, 12, 34);
-let yaw = -0.35, pitch = -0.22;
+const flyPos = new THREE.Vector3(0, 26, 48);
+let yaw = 0.0, pitch = -0.45;
 const keys = {};
 
 window.addEventListener('keydown', e => {
@@ -313,6 +323,7 @@ window.addEventListener('keydown', e => {
   if (k === '1') setMode('fly');
   if (k === '2') setMode('chase');
   if (k === '3') setMode('tour');
+  if (k === '4') setMode('overview');
   if (k === 'e') toggleExplode();
   if (k === 'p') togglePulse();
   if (k === 'l') toggleLock();
@@ -341,11 +352,12 @@ window.setMode = m => {
   document.getElementById('btnFly').classList.toggle('active', m === 'fly');
   document.getElementById('btnChase').classList.toggle('active', m === 'chase');
   document.getElementById('btnTour').classList.toggle('active', m === 'tour');
+  document.getElementById('btnOver').classList.toggle('active', m === 'overview');
   document.getElementById('camModeLbl').textContent =
-    m === 'fly' ? 'Free-Fly (WASD)' : (m === 'chase' ? 'Following 3D Bus' : 'Guided Space Tour');
-  if (m === 'fly') {
-    flyPos.copy(camera.position);
-  }
+    m === 'fly' ? 'Free-Fly (WASD)' :
+    m === 'chase' ? 'Following 3D Bus' :
+    m === 'tour' ? 'Guided Space Tour' : 'Full Blueprint Overview';
+  if (m === 'fly') flyPos.copy(camera.position);
 };
 
 window.toggleExplode = () => { isExploded = !isExploded; document.getElementById('btnExplode').classList.toggle('active', isExploded); };
@@ -364,12 +376,12 @@ window.toggleLock = () => {
   const tag4Val = document.getElementById('tag4Val');
   if (isLocked) {
     stat.textContent = 'LOCKED (is_locked = 1)'; stat.style.color = '#fb7185';
-    tag4.style.borderColor = 'rgba(244,63,94,0.8)';
+    tag4.style.borderColor = 'rgba(244,63,94,0.85)';
     tag4Val.textContent = 'Student Map • LOCKED';
     nodes[3].mesh.children[1].material.color.setHex(0xf43f5e);
   } else {
     stat.textContent = 'OPEN (00:00–10:00)'; stat.style.color = '#34d399';
-    tag4.style.borderColor = 'rgba(16,185,129,0.7)';
+    tag4.style.borderColor = 'rgba(16,185,129,0.75)';
     tag4Val.textContent = 'Student Map • OPEN';
     nodes[3].mesh.children[1].material.color.setHex(0x10b981);
   }
@@ -389,9 +401,8 @@ function updateScene(dt = 0.016) {
   clock += dt;
   explodeBlend += ((isExploded ? 1 : 0) - explodeBlend) * 0.08;
 
-  // Move Hero Bus & Fleet Bus 2 smoothly along the 3D college-city route
-  const u1 = (clock * 0.045) % 1;
-  const u2 = (clock * 0.045 + 0.48) % 1;
+  const u1 = (clock * 0.045 + 0.25) % 1;
+  const u2 = (clock * 0.045 + 0.72) % 1;
   [[heroBus, u1], [fleetBus2, u2]].forEach(([b, u]) => {
     const p = routeCurve.getPointAt(u);
     const tng = routeCurve.getTangentAt(u);
@@ -400,11 +411,10 @@ function updateScene(dt = 0.016) {
     b.grp.rotateY(-Math.PI / 2);
     b.busWheels.forEach(w => { w.rotation.z -= 0.08; });
     const wp = (clock * 0.9) % 1;
-    b.wave.scale.setScalar(1 + wp * 4.5);
-    b.wave.material.opacity = (1 - wp) * 0.8;
+    b.wave.scale.setScalar(1 + wp * 4.2);
+    b.wave.material.opacity = (1 - wp) * 0.85;
   });
 
-  // Update spatial nodes & telemetry packets
   nodes.forEach((n, idx) => {
     n.mesh.position.lerpVectors(n.base, n.exp, explodeBlend);
     n.mesh.position.y += Math.sin(clock * 1.8 + idx) * 0.14;
@@ -417,7 +427,6 @@ function updateScene(dt = 0.016) {
     if (isPulsing) pkt.position.lerpVectors(pA, pB, (clock * 0.7 + i * 0.25) % 1);
   });
 
-  // Camera update per mode
   if (camMode === 'fly') {
     const spd = (keys['shift'] ? 0.65 : 0.32);
     const fwd = new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
@@ -433,21 +442,21 @@ function updateScene(dt = 0.016) {
   } else if (camMode === 'chase') {
     const bp = heroBus.grp.position;
     const bt = routeCurve.getTangentAt(u1);
-    const targetCam = bp.clone().addScaledVector(bt, -13).add(new THREE.Vector3(4, 6.5, 8));
+    const targetCam = bp.clone().addScaledVector(bt, -13).add(new THREE.Vector3(4, 6.5, 9));
     camera.position.lerp(targetCam, 0.08);
     camera.lookAt(bp.clone().add(new THREE.Vector3(0, 1.5, 0)));
+  } else if (camMode === 'tour') {
+    const ang = Math.sin(clock * 0.25) * 0.42;
+    camera.position.set(Math.sin(ang) * 32, 22, 42);
+    camera.lookAt(0, 3.0, -2);
   } else {
-    // Guided Space Tour sweeping across the entire holographic college-city
-    const ang = clock * 0.16;
-    const cx = Math.sin(ang) * 34;
-    const cz = Math.cos(ang) * 28 + 4;
-    const cy = 14 + Math.sin(clock * 0.25) * 4;
-    camera.position.set(cx, cy, cz);
-    camera.lookAt(0, 2.5, 0);
+    // Full Blueprint Overview: frames ALL 4 stations, bus stop, buses, and Campus Gate cleanly!
+    camera.position.set(-2, 31, 58);
+    camera.lookAt(0, 2.5, -2);
   }
 
   renderer.render(scene, camera);
-  nodes.forEach(n => projectLabel(n.mesh.position.clone().add(new THREE.Vector3(0, 0.8, 0)), n.id));
+  nodes.forEach(n => projectLabel(n.mesh.position.clone().add(new THREE.Vector3(0, 0.85, 0)), n.id));
 }
 
 function loop() {
@@ -456,8 +465,8 @@ function loop() {
 }
 
 window.__snap = () => {
-  camMode = 'tour';
-  clock = 2.4;
+  camMode = 'overview';
+  clock = 1.6;
   isExploded = true; explodeBlend = 1.0; isPulsing = true;
   updateScene(0);
 };
