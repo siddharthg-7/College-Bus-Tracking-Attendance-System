@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { FaLock, FaLockOpen, FaSearchLocation, FaBus, FaCrosshairs } from 'react-icons/fa';
+import MapIconControls from './MapIconControls';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
@@ -337,52 +338,58 @@ function BusMapLeaflet({ stops = [], busLocation = null, userLocation = null, my
                 style={{ height, width: '100%', borderRadius: 'var(--radius-lg)' }}
             />
 
-            <div className="map-controls">
-                <button
-                    className={`map-control-btn ${isZoomLocked ? 'active' : ''}`}
-                    onClick={() => setIsZoomLocked(!isZoomLocked)}
-                    title={isZoomLocked ? 'Unlock Auto-Follow' : 'Lock Auto-Follow'}
-                >
-                    {isZoomLocked ? <><FaLock /> Locked</> : <><FaLockOpen /> Unlocked</>}
-                </button>
-                <button
-                    className="map-control-btn"
-                    onClick={() => {
-                        if (mapInstanceRef.current && routeLineRef.current) {
-                            mapInstanceRef.current.fitBounds(routeLineRef.current.getBounds(), { padding: [50, 50] });
+            <MapIconControls
+                items={[
+                    {
+                        id: 'follow',
+                        icon: isZoomLocked ? <FaLock /> : <FaLockOpen />,
+                        label: isZoomLocked ? 'Unlock Follow' : 'Lock Follow',
+                        active: isZoomLocked,
+                        onClick: () => setIsZoomLocked(!isZoomLocked)
+                    },
+                    {
+                        id: 'fit',
+                        icon: <FaSearchLocation />,
+                        label: 'Fit Route',
+                        active: false,
+                        onClick: () => {
+                            if (mapInstanceRef.current && routeLineRef.current) {
+                                mapInstanceRef.current.fitBounds(routeLineRef.current.getBounds(), { padding: [50, 50] });
+                            }
                         }
-                    }}
-                    title="Fit Route"
-                >
-                    <FaSearchLocation /> Fit Route
-                </button>
-                {busLocation && (
-                    <button
-                        className="map-control-btn"
-                        onClick={() => {
-                            if (mapInstanceRef.current) {
-                                mapInstanceRef.current.panTo([busLocation.latitude, busLocation.longitude], { animate: true });
-                            }
-                        }}
-                        title="Recenter on Bus"
-                    >
-                        <FaBus /> Recenter
-                    </button>
-                )}
-                {userLocation && (
-                    <button
-                        className="map-control-btn"
-                        onClick={() => {
-                            if (mapInstanceRef.current) {
-                                mapInstanceRef.current.panTo([userLocation.latitude, userLocation.longitude], { animate: true });
-                            }
-                        }}
-                        title="Center on Your Location"
-                    >
-                        <FaCrosshairs /> My Location
-                    </button>
-                )}
-            </div>
+                    },
+                    ...(busLocation
+                        ? [
+                              {
+                                  id: 'bus',
+                                  icon: <FaBus />,
+                                  label: 'Center Bus',
+                                  active: false,
+                                  onClick: () => {
+                                      if (mapInstanceRef.current) {
+                                          mapInstanceRef.current.panTo([busLocation.latitude, busLocation.longitude], { animate: true });
+                                      }
+                                  }
+                              }
+                          ]
+                        : []),
+                    ...(userLocation
+                        ? [
+                              {
+                                  id: 'me',
+                                  icon: <FaCrosshairs />,
+                                  label: 'My Location',
+                                  active: false,
+                                  onClick: () => {
+                                      if (mapInstanceRef.current) {
+                                          mapInstanceRef.current.panTo([userLocation.latitude, userLocation.longitude], { animate: true });
+                                      }
+                                  }
+                              }
+                          ]
+                        : [])
+                ]}
+            />
 
             {!busLocation && (
                 <div className="map-overlay">
