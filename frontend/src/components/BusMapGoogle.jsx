@@ -9,6 +9,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { FaLock, FaLockOpen, FaSearchLocation, FaBus, FaTrafficLight, FaCrosshairs } from 'react-icons/fa';
+import MapIconControls from './MapIconControls';
 import { loadGoogleMaps, getRoadRoutePath } from '../services/googleMaps.service';
 import {
     DEFAULT_CENTER,
@@ -450,67 +451,75 @@ function BusMapGoogle({
                 style={{ height, width: '100%', borderRadius: 'var(--radius-lg)' }}
             />
 
-            <div className="map-controls">
-                {showTraffic && (
-                    <button
-                        className={`map-control-btn ${trafficEnabled ? 'active' : ''}`}
-                        onClick={() => setTrafficEnabled(!trafficEnabled)}
-                        title={trafficEnabled ? 'Hide Live Traffic' : 'Show Live Traffic'}
-                    >
-                        <FaTrafficLight /> {trafficEnabled ? 'Traffic On' : 'Traffic Off'}
-                    </button>
-                )}
-                <button
-                    className={`map-control-btn ${isZoomLocked ? 'active' : ''}`}
-                    onClick={() => setIsZoomLocked(!isZoomLocked)}
-                    title={isZoomLocked ? 'Unlock Auto-Follow' : 'Lock Auto-Follow'}
-                >
-                    {isZoomLocked ? <><FaLock /> Locked</> : <><FaLockOpen /> Unlocked</>}
-                </button>
-                <button
-                    className="map-control-btn"
-                    onClick={() => {
-                        if (mapInstanceRef.current && routeBoundsRef.current) {
-                            mapInstanceRef.current.fitBounds(routeBoundsRef.current, 50);
+            <MapIconControls
+                items={[
+                    ...(showTraffic
+                        ? [
+                              {
+                                  id: 'traffic',
+                                  icon: <FaTrafficLight />,
+                                  label: trafficEnabled ? 'Hide Traffic' : 'Show Traffic',
+                                  active: trafficEnabled,
+                                  onClick: () => setTrafficEnabled(!trafficEnabled)
+                              }
+                          ]
+                        : []),
+                    {
+                        id: 'follow',
+                        icon: isZoomLocked ? <FaLock /> : <FaLockOpen />,
+                        label: isZoomLocked ? 'Unlock Follow' : 'Lock Follow',
+                        active: isZoomLocked,
+                        onClick: () => setIsZoomLocked(!isZoomLocked)
+                    },
+                    {
+                        id: 'fit',
+                        icon: <FaSearchLocation />,
+                        label: 'Fit Route',
+                        active: false,
+                        onClick: () => {
+                            if (mapInstanceRef.current && routeBoundsRef.current) {
+                                mapInstanceRef.current.fitBounds(routeBoundsRef.current, 50);
+                            }
                         }
-                    }}
-                    title="Fit Route"
-                >
-                    <FaSearchLocation /> Fit Route
-                </button>
-                {busLocation && (
-                    <button
-                        className="map-control-btn"
-                        onClick={() => {
-                            if (mapInstanceRef.current) {
-                                mapInstanceRef.current.panTo({
-                                    lat: Number(busLocation.latitude),
-                                    lng: Number(busLocation.longitude)
-                                });
-                            }
-                        }}
-                        title="Recenter on Bus"
-                    >
-                        <FaBus /> Recenter
-                    </button>
-                )}
-                {userLocation && (
-                    <button
-                        className="map-control-btn"
-                        onClick={() => {
-                            if (mapInstanceRef.current) {
-                                mapInstanceRef.current.panTo({
-                                    lat: Number(userLocation.latitude),
-                                    lng: Number(userLocation.longitude)
-                                });
-                            }
-                        }}
-                        title="Center on Your Location"
-                    >
-                        <FaCrosshairs /> My Location
-                    </button>
-                )}
-            </div>
+                    },
+                    ...(busLocation
+                        ? [
+                              {
+                                  id: 'bus',
+                                  icon: <FaBus />,
+                                  label: 'Center Bus',
+                                  active: false,
+                                  onClick: () => {
+                                      if (mapInstanceRef.current) {
+                                          mapInstanceRef.current.panTo({
+                                              lat: Number(busLocation.latitude),
+                                              lng: Number(busLocation.longitude)
+                                          });
+                                      }
+                                  }
+                              }
+                          ]
+                        : []),
+                    ...(userLocation
+                        ? [
+                              {
+                                  id: 'me',
+                                  icon: <FaCrosshairs />,
+                                  label: 'My Location',
+                                  active: false,
+                                  onClick: () => {
+                                      if (mapInstanceRef.current) {
+                                          mapInstanceRef.current.panTo({
+                                              lat: Number(userLocation.latitude),
+                                              lng: Number(userLocation.longitude)
+                                          });
+                                      }
+                                  }
+                              }
+                          ]
+                        : [])
+                ]}
+            />
 
             {!busLocation && (
                 <div className="map-overlay">

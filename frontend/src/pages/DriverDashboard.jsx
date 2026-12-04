@@ -14,7 +14,26 @@
  */
 
 import { useState, useEffect, useRef } from 'react';
-import { FaTruckMoving, FaBus, FaMapMarkerAlt, FaUsers, FaTrafficLight, FaLock, FaLockOpen, FaCircle, FaSatellite, FaMap, FaExclamationCircle, FaStopCircle, FaPlayCircle, FaFlagCheckered, FaClock, FaHourglassHalf, FaExclamationTriangle, FaBell } from 'react-icons/fa';
+import {
+    FaBus,
+    FaMapMarkerAlt,
+    FaUsers,
+    FaTrafficLight,
+    FaSatellite,
+    FaRoad,
+    FaTachometerAlt,
+    FaExclamationCircle,
+    FaStopCircle,
+    FaPlayCircle,
+    FaClock,
+    FaHourglassHalf,
+    FaExclamationTriangle,
+    FaWrench,
+    FaChevronDown,
+    FaSignOutAlt,
+    FaCheckCircle,
+    FaInfoCircle
+} from 'react-icons/fa';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
 import websocketService from '../services/websocket.service';
@@ -29,11 +48,12 @@ import {
     AnimationQueue,
     EnhancedKalmanFilter,
     calculateVelocityVector,
-    isValidGPSUpdate
+    isValidGPSUpdate,
+    calculateDistance
 } from '../services/location.service';
 
 function DriverDashboard() {
-    const { user, logout } = useAuth();
+    const { logout } = useAuth();
     const [dashboardData, setDashboardData] = useState(null);
     const [manifest, setManifest] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -44,7 +64,6 @@ function DriverDashboard() {
     const [endingTrip, setEndingTrip] = useState(false);
     const [currentLocation, setCurrentLocation] = useState(null);
     const [stopEtas, setStopEtas] = useState({});
-    const [etaSource, setEtaSource] = useState('dijkstra');
     const [delayMinutes, setDelayMinutes] = useState(0);
     const [breakdownMessage, setBreakdownMessage] = useState('');
     const [gpsError, setGpsError] = useState(null);
@@ -75,10 +94,30 @@ function DriverDashboard() {
     // Adaptive GPS update frequency
     const [currentSpeed, setCurrentSpeed] = useState(0);
     const [isStationary, setIsStationary] = useState(true);
-    const gpsUpdateIntervalRef = useRef(null);
     const MOVING_UPDATE_INTERVAL = 3000; // 3 seconds when moving
     const STATIONARY_UPDATE_INTERVAL = 30000; // 30 seconds when stationary
     const STATIONARY_THRESHOLD = 0.5; // m/s (1.8 km/h)
+
+    // UI state (Desktop tabs, Map 2D/3D view, & Mobile collapsible dropdowns)
+    const [mapView, setMapView] = useState('2d'); // '2d' | '3d'
+    const [rightTab, setRightTab] = useState('stops'); // 'stops' | 'actions'
+    const [mobileOpen, setMobileOpen] = useState({
+        telemetry: false,
+        stops: false,
+        actions: false
+    });
+    const [toast, setToast] = useState(null); // { type: 'success' | 'error', text: string }
+
+    const showToast = (type, text) => {
+        setToast({ type, text });
+        setTimeout(() => {
+            setToast((curr) => (curr?.text === text ? null : curr));
+        }, 4000);
+    };
+
+    const toggleMobileSection = (key) => {
+        setMobileOpen((prev) => ({ ...prev, [key]: !prev[key] }));
+    };
 
     // Connection status
     const [connectionState, setConnectionState] = useState({
@@ -186,7 +225,6 @@ function DriverDashboard() {
                     etaMap[s.stopId] = s;
                 });
                 setStopEtas(etaMap);
-                setEtaSource(data.etaSource || 'dijkstra');
             }
 
             // Start GPS immediately on login so driver sees live accuracy & street address
@@ -194,6 +232,7 @@ function DriverDashboard() {
             startLocationTracking();
 
             if (isTripActive) {
+                setMapView('3d');
                 fetchManifest();
             }
 
@@ -287,7 +326,6 @@ function DriverDashboard() {
                 nextMap[s.stopId] = s;
             });
             setStopEtas(nextMap);
-            setEtaSource(data.etaSource || 'dijkstra');
         });
 
         // Listen for live student attendance / stop-change updates
@@ -526,6 +564,7 @@ function DriverDashboard() {
 
                 tripActiveRef.current = true;
                 setTripActive(true);
+                setMapView('3d');
                 startLocationTracking();
                 fetchManifest();
                 alert('Trip started successfully! Your location is now being shared.');
@@ -574,6 +613,7 @@ function DriverDashboard() {
                 console.log('✅ Trip ended successfully!');
                 tripActiveRef.current = false;
                 setTripActive(false);
+                setMapView('2d');
                 setStopEtas({});
                 stopLocationTracking();
                 setCurrentLocation(null);
@@ -615,17 +655,17 @@ function DriverDashboard() {
             });
 
             if (response.data.success) {
-                alert('Breakdown reported! Students have been notified.');
+                showToast('success', 'Breakdown reported. Students and admin notified.');
                 setBreakdownMessage('');
             }
         } catch (error) {
-            alert(error.response?.data?.message || 'Failed to report breakdown');
+            showToast('error', error.response?.data?.message || 'Failed to report breakdown');
         }
     };
 
     const handleUpdateDelay = async () => {
         if (delayMinutes <= 0) {
-            alert('Please enter a valid delay time');
+            showToast('error', 'Please enter a valid delay time in minutes.');
             return;
         }
 
@@ -635,11 +675,11 @@ function DriverDashboard() {
             });
 
             if (response.data.success) {
-                alert('Delay updated! Students have been notified.');
+                showToast('success', `Delay of ${delayMinutes} min notified to students.`);
                 setDelayMinutes(0);
             }
         } catch (error) {
-            alert(error.response?.data?.message || 'Failed to update delay');
+            showToast('error', error.response?.data?.message || 'Failed to update delay');
         }
     };
 
@@ -706,157 +746,198 @@ function DriverDashboard() {
     }
 
     const { driver, bus, stops } = dashboardData;
+    const speedKmh = Math.round((currentSpeed || 0) * 3.6);
+    const shortRoad = roadName ? roadName.split(',')[0] : (currentLocation ? `${currentLocation.latitude.toFixed(4)}, ${currentLocation.longitude.toFixed(4)}` : 'Waiting GPS');
+    const totalExpectedStudents = manifest.reduce((sum, stop) => sum + stop.present_count, 0);
+
+    // Next unvisited stop for the Map Bottom Bar
+    const nextStop = manifest.find((s) => !stopEtas[s.stop_id]?.visited) || manifest[0] || null;
+    const nextStopEta = nextStop ? stopEtas[nextStop.stop_id] : null;
+    const totalStopsCount = manifest.length || stops.length;
+    const visitedCount = manifest.filter((s) => stopEtas[s.stop_id]?.visited).length;
+    const currentStopNum = totalStopsCount > 0 ? Math.min(totalStopsCount, visitedCount + 1) : 0;
+    const progressPct = totalStopsCount > 0 ? Math.round((visitedCount / totalStopsCount) * 100) : 0;
+
+    // Short 1-line proximity caption against Stop 1 (pre-trip) or next stop (in-trip)
+    const targetStop = tripActive && nextStop
+        ? (stops.find((s) => s.id === nextStop.stop_id) || stops[0] || null)
+        : (stops[0] || null);
+
+    let distLabel = null;
+    let proximity = null;
+    if (targetStop) {
+        if (!currentLocation) {
+            proximity = { tone: 'muted', text: `${targetStop.name} · Waiting GPS` };
+        } else {
+            const distM = calculateDistance(currentLocation, {
+                latitude: Number(targetStop.latitude),
+                longitude: Number(targetStop.longitude)
+            });
+            distLabel = distM < 1000 ? `${Math.round(distM)}m` : `${(distM / 1000).toFixed(1)} km`;
+            if (distM <= 150) {
+                proximity = {
+                    tone: 'ok',
+                    text: tripActive ? `Arriving at ${targetStop.name}` : `At ${targetStop.name} · Ready`
+                };
+            } else {
+                proximity = {
+                    tone: tripActive ? 'info' : 'warn',
+                    text: tripActive
+                        ? `${distLabel} to ${targetStop.name}`
+                        : `Not at start · ${distLabel} to ${targetStop.name}`
+                };
+            }
+        }
+    }
+
+    const formatPickups = (count) => (count > 0 ? `${count} boarding` : 'No pickups');
+
+    const renderStopsList = () => (
+        <div className="drv-stops-list">
+            {manifest.length === 0 ? (
+                <div className="drv-empty-note">Start trip to view upcoming stops.</div>
+            ) : (
+                manifest.map((stop) => {
+                    const etaInfo = stopEtas[stop.stop_id];
+                    const etaValue = etaInfo?.eta;
+                    const isNext = nextStop && stop.stop_id === nextStop.stop_id && !etaInfo?.visited;
+                    return (
+                        <div key={stop.stop_id} className={`drv-stop-row ${isNext ? 'is-next' : ''}`}>
+                            <div className="drv-stop-left">
+                                <span className={`drv-stop-node ${etaInfo?.visited ? 'visited' : isNext ? 'next' : ''}`} />
+                                <div>
+                                    <div className="drv-stop-name">{stop.stop_name}</div>
+                                    <div className="drv-stop-sub">{formatPickups(stop.present_count)}</div>
+                                </div>
+                            </div>
+                            <div>
+                                {etaInfo?.visited ? (
+                                    <span className="drv-eta-pill drv-eta-visited">Visited</span>
+                                ) : etaValue !== null && etaValue !== undefined ? (
+                                    <span className={`drv-eta-pill ${etaInfo.isLocked ? 'drv-eta-locked' : 'drv-eta-normal'}`}>
+                                        {etaValue} min away
+                                    </span>
+                                ) : (
+                                    <span className="drv-eta-pill drv-eta-muted">--</span>
+                                )}
+                            </div>
+                        </div>
+                    );
+                })
+            )}
+        </div>
+    );
+
+    const renderQuickActions = () => (
+        <div className="drv-actions-stack">
+            <div className="drv-action-box">
+                <h3><FaClock /> Update Delay</h3>
+                <div className="drv-input-row">
+                    <input
+                        type="number"
+                        className="drv-input"
+                        placeholder="Delay (min)"
+                        value={delayMinutes}
+                        onChange={(e) => setDelayMinutes(e.target.value)}
+                        min="0"
+                    />
+                    <button type="button" className="drv-btn-blue" onClick={handleUpdateDelay}>
+                        Notify
+                    </button>
+                </div>
+            </div>
+
+            <div className="drv-action-box">
+                <h3><FaWrench /> Report Breakdown</h3>
+                <textarea
+                    className="drv-textarea"
+                    placeholder="Describe the issue..."
+                    value={breakdownMessage}
+                    onChange={(e) => setBreakdownMessage(e.target.value)}
+                    rows="2"
+                />
+                <button type="button" className="drv-btn-dark" onClick={handleReportBreakdown}>
+                    Alert Admin &amp; Students
+                </button>
+            </div>
+        </div>
+    );
 
     return (
-        <div className="driver-dashboard">
-            {/* Header */}
-            <header className="dashboard-header">
-                <div className="header-content">
-                    <div className="header-left">
-                        <h1 className="dashboard-title">
-                            <span className="title-icon"><FaBus /></span>
-                            Driver Dashboard
-                        </h1>
-                        <p className="dashboard-subtitle">Welcome, {driver.name}</p>
+        <div className="drv-page">
+            <header className="drv-header">
+                <div className="drv-header-inner">
+                    <div className="drv-brand">
+                        <div className="drv-brand-icon"><FaBus /></div>
+                        <div className="drv-brand-text">
+                            <div className="drv-title-line">
+                                <h1 className="drv-title">Driver Operations</h1>
+                                <span
+                                    className={`drv-dot ${connectionState.connected ? 'drv-dot-ok' : 'drv-dot-bad'}`}
+                                    title={connectionState.connected ? 'Online' : 'Offline'}
+                                />
+                            </div>
+                            <p className="drv-subtitle">
+                                Bus {bus.busNumber} · {bus.routeName}
+                            </p>
+                        </div>
                     </div>
-                    <div className="header-right">
-                        {/* Connection Status */}
-                        <div className="status-indicator" title={`Connection: ${connectionState.connected ? 'Online' : 'Offline'}`}>
-                            {connectionState.connected ? (
-                                <>
-                                    <span className="status-dot pulse" style={{ background: '#10b981' }}></span>
-                                    <span className="status-text">Online</span>
-                                </>
-                            ) : (
-                                <>
-                                    <span className="status-dot" style={{ background: '#ef4444' }}></span>
-                                    <span className="status-text">
-                                        {connectionState.reconnectAttempts > 0
-                                            ? `Reconnecting (${connectionState.reconnectAttempts})`
-                                            : 'Offline'}
-                                    </span>
-                                </>
-                            )}
-                            {connectionState.offlineBatchSize > 0 && (
-                                <span className="badge badge-warning" style={{ marginLeft: '5px', fontSize: '0.7em' }}>
-                                    {connectionState.offlineBatchSize} queued
-                                </span>
-                            )}
+
+                    <div className="drv-header-right">
+                        <div className="drv-pill drv-desktop-only" title={gpsError || `Quality: ${gpsQuality}`}>
+                            <FaSatellite />
+                            <span>
+                                {currentLocation
+                                    ? `GPS ${gpsAccuracy !== null ? `±${Math.round(gpsAccuracy)}m` : 'Active'}`
+                                    : (gpsError ? 'GPS Error' : 'GPS Wait')}
+                            </span>
                         </div>
 
-                        {/* Wake Lock Status */}
-                        {wakeLockSupported && tripActive && (
-                            <div className="status-indicator" title={`Screen Wake Lock: ${wakeLockActive ? 'Active' : 'Inactive'}`}>
-                                <span className="status-text">
-                                    {wakeLockActive ? <><FaLock /> Screen Locked</> : <><FaLockOpen /> Screen Unlocked</>}
-                                </span>
-                            </div>
-                        )}
-
-                        {/* Speed Display */}
-                        {tripActive && currentLocation && (
-                            <div className="status-indicator" title="Current Speed">
-                                <span className="status-text">
-                                    <FaCircle color={isStationary ? '#10b981' : '#ef4444'} /> {(currentSpeed * 3.6).toFixed(0)} km/h
-                                </span>
-                            </div>
-                        )}
-
-                        {/* GPS Quality (Multi-GNSS) */}
-                        {gpsQuality !== 'unknown' && (
-                            <div className="status-indicator" title={`GPS Quality: ${gpsQuality}${gpsAccuracy !== null ? ` (±${Math.round(gpsAccuracy)}m)` : ''}\nConstellations: ${satellitesUsed.join(', ')}`}>
-                                <span className="status-text">
-                                    <FaSatellite /> {gpsAccuracy !== null ? `±${Math.round(gpsAccuracy)}m` : `${satellitesUsed.length} GNSS`}
-                                </span>
-                                <span className={`badge ${gpsQuality === 'excellent' ? 'badge-success' :
-                                    gpsQuality === 'good' ? 'badge-info' :
-                                        gpsQuality === 'fair' ? 'badge-warning' :
-                                            'badge-danger'
-                                    }`} style={{ marginLeft: '5px', fontSize: '0.7em' }}>
-                                    {gpsQuality}
-                                </span>
-                            </div>
-                        )}
-
-                        {/* Current Road (Address) */}
-                        {roadName && (
-                            <div className="status-indicator" title={roadName}>
-                                <span className="status-text">
-                                    <FaMap /> {roadName.split(',')[0]}
-                                </span>
-                            </div>
-                        )}
-
-                        {/* GPS Status */}
-                        <div className="location-indicator" style={{ position: 'relative' }} title={gpsError}>
-                            {currentLocation ? (
-                                <>
-                                    <span className="location-dot pulse"></span>
-                                    <span className="location-text">GPS Active</span>
-                                </>
-                            ) : (
-                                <>
-                                    <span className="location-dot inactive"></span>
-                                    <span className="location-text">
-                                        {gpsError ? 'GPS Error' : 'GPS Inactive'}
-                                    </span>
-                                    {gpsError && <div className="gps-error-msg">{gpsError}</div>}
-                                </>
-                            )}
-                        </div>
-
-                        {/* Emergency SOS Button */}
                         {tripActive && (
                             <button
-                                className="btn btn-danger"
+                                type="button"
+                                className="drv-sos-btn"
                                 onClick={() => setShowSosDialog(true)}
-                                style={{
-                                    background: '#dc2626',
-                                    animation: 'pulse 2s infinite',
-                                    fontWeight: 'bold'
-                                }}
-                                title="Emergency SOS - Send panic alert"
+                                title="Emergency SOS"
                             >
                                 <FaExclamationCircle /> SOS
                             </button>
                         )}
 
-                        <button className="btn btn-secondary" onClick={logout}>
-                            Logout
+                        <button type="button" className="drv-logout-btn" onClick={logout}>
+                            <FaSignOutAlt /> Logout
                         </button>
                     </div>
                 </div>
             </header>
 
-            {/* Emergency SOS Dialog */}
+            {toast && (
+                <div className={`drv-toast ${toast.type === 'error' ? 'drv-toast-err' : 'drv-toast-ok'}`} role="status">
+                    <span>{toast.text}</span>
+                    <button type="button" className="drv-toast-close" onClick={() => setToast(null)}>×</button>
+                </div>
+            )}
+
             {showSosDialog && (
                 <div className="modal-overlay" onClick={() => setShowSosDialog(false)}>
-                    <div className="modal-content card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '500px' }}>
+                    <div className="modal-content card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
                         <h2 className="section-title" style={{ color: '#dc2626' }}><FaExclamationCircle /> Emergency SOS</h2>
-                        <p style={{ marginBottom: '20px' }}>
-                            Send an emergency alert with your current GPS location to all students and administrators.
+                        <p style={{ marginBottom: '16px', fontSize: '14px' }}>
+                            Send an emergency alert with your current GPS location to students and administrators.
                         </p>
                         <textarea
-                            className="form-input"
+                            className="drv-textarea"
                             placeholder="Describe the emergency (optional)..."
                             value={sosMessage}
                             onChange={(e) => setSosMessage(e.target.value)}
                             rows="3"
-                            style={{ marginBottom: '20px' }}
+                            style={{ marginBottom: '16px' }}
                         />
                         <div style={{ display: 'flex', gap: '10px' }}>
-                            <button
-                                className="btn btn-danger"
-                                onClick={handleEmergencySOS}
-                                style={{ flex: 1 }}
-                            >
-                                <FaExclamationCircle /> Send Emergency Alert
+                            <button type="button" className="btn btn-danger" onClick={handleEmergencySOS} style={{ flex: 1 }}>
+                                <FaExclamationCircle /> Send Alert
                             </button>
-                            <button
-                                className="btn btn-secondary"
-                                onClick={() => setShowSosDialog(false)}
-                                style={{ flex: 1 }}
-                            >
+                            <button type="button" className="btn btn-secondary" onClick={() => setShowSosDialog(false)} style={{ flex: 1 }}>
                                 Cancel
                             </button>
                         </div>
@@ -864,213 +945,255 @@ function DriverDashboard() {
                 </div>
             )}
 
-            {/* Main Content */}
-            <div className="dashboard-content">
-                {/* Bus Info */}
-                <div className="info-grid">
-                    <div className="info-card card">
-                        <div className="info-icon"><FaBus /></div>
-                        <div className="info-content">
-                            <h3 className="info-label">Bus Number</h3>
-                            <p className="info-value">{bus.busNumber}</p>
-                            <p className="info-meta">{bus.routeName}</p>
+            <main className="drv-main">
+                {/* Desktop 3-Card Summary (Whole-Trip Progress — Zero Map Duplication) */}
+                <section className="drv-kpi-strip" aria-label="Trip summary">
+                    <div className="drv-kpi-card drv-kpi-spotlight">
+                        <div className="drv-kpi-ico drv-kpi-ico-blue"><FaMapMarkerAlt /></div>
+                        <div className="drv-kpi-body" style={{ flex: 1 }}>
+                            <span className="drv-kpi-label">{tripActive ? 'Route Progress' : 'Start Stop'}</span>
+                            <span className="drv-kpi-val-lg">
+                                {tripActive
+                                    ? `Stop ${currentStopNum} of ${totalStopsCount}`
+                                    : (targetStop ? targetStop.name : 'Ready to start')}
+                            </span>
+                            {tripActive ? (
+                                <>
+                                    <div className="drv-prog-track" aria-hidden="true">
+                                        <div className="drv-prog-fill" style={{ width: `${progressPct}%` }} />
+                                    </div>
+                                    <span className="drv-kpi-sub">{visitedCount} visited · {Math.max(0, totalStopsCount - visitedCount)} remaining</span>
+                                </>
+                            ) : (
+                                proximity && (
+                                    <span className={`drv-prox-pill drv-prox-${proximity.tone}`}>
+                                        {proximity.text}
+                                    </span>
+                                )
+                            )}
                         </div>
                     </div>
+                    <div className="drv-kpi-card">
+                        <div className="drv-kpi-ico"><FaUsers /></div>
+                        <div className="drv-kpi-body">
+                            <span className="drv-kpi-label">Total Pickups</span>
+                            <span className="drv-kpi-val-lg">{totalExpectedStudents > 0 ? `${totalExpectedStudents} boarding` : 'No pickups'}</span>
+                            <span className="drv-kpi-sub">{driver.name}</span>
+                        </div>
+                    </div>
+                    <div className="drv-kpi-card">
+                        <div className="drv-kpi-ico drv-kpi-ico-ok"><FaCheckCircle /></div>
+                        <div className="drv-kpi-body">
+                            <span className="drv-kpi-label">Trip Status</span>
+                            <span className={`drv-status-pill ${tripActive ? 'drv-status-active' : 'drv-status-idle'}`}>
+                                {tripActive ? `Active · ${speedKmh} km/h` : 'Not Started'}
+                            </span>
+                            <span className="drv-kpi-sub">{shortRoad}</span>
+                        </div>
+                    </div>
+                </section>
 
-                    <div className="info-card card">
-                        <div className="info-icon"><FaMapMarkerAlt /></div>
-                        <div className="info-content">
-                            <h3 className="info-label">Current Location</h3>
-                            <p className="info-value">
-                                {currentLocation ? (
-                                    <span className="text-success">
-                                        {tripActive ? 'Sharing Live' : 'GPS Ready'}
-                                    </span>
+                {/* Mobile Priority 1: Context-Aware Hero (Pre-trip Start Card OR Compact In-Trip Strip) */}
+                {!tripActive ? (
+                    <section className="drv-mobile-hero" aria-label="Primary trip action">
+                        <div className="drv-mobile-next">
+                            <span className="drv-kpi-label">Start Stop</span>
+                            <div className="drv-mobile-next-name">
+                                {targetStop ? targetStop.name : 'Ready to Start Trip'}
+                            </div>
+                            <div className="drv-mobile-next-sub">
+                                {stops.length} stops on {bus.routeName}
+                            </div>
+                            {proximity && (
+                                <span className={`drv-prox-pill drv-prox-${proximity.tone}`}>
+                                    {proximity.text}
+                                </span>
+                            )}
+                        </div>
+                        <button type="button" className="drv-btn-start drv-btn-hero" onClick={handleStartTrip}>
+                            <FaPlayCircle /> Start Trip
+                        </button>
+                    </section>
+                ) : (
+                    <section className="drv-mobile-active-strip" aria-label="Active trip controls">
+                        <div className="drv-active-strip-info">
+                            <strong>Stop {currentStopNum} of {totalStopsCount}</strong>
+                            <span>{totalExpectedStudents > 0 ? `${totalExpectedStudents} boarding` : `${visitedCount} visited`}</span>
+                        </div>
+                        <button type="button" className="drv-btn-end drv-btn-strip" onClick={handleEndTrip} disabled={endingTrip}>
+                            <FaStopCircle /> {endingTrip ? 'Ending...' : 'End Trip'}
+                        </button>
+                    </section>
+                )}
+
+                {/* Primary Cockpit: Map + Trip Bar on Left, Stops/Actions Tabs on Right */}
+                <section className="drv-cockpit">
+                    <div className="drv-map-card">
+                        <div className="drv-map-head">
+                            <div className="drv-map-title">
+                                <FaMapMarkerAlt /> <span>Route Map</span>
+                            </div>
+                            <div className="drv-view-wrap">
+                                <label htmlFor="drv-map-view" className="drv-view-label">View</label>
+                                <select
+                                    id="drv-map-view"
+                                    className="drv-view-select"
+                                    value={mapView}
+                                    onChange={(e) => setMapView(e.target.value)}
+                                >
+                                    <option value="2d">2D · Traffic</option>
+                                    <option value="3d">3D · Navigation</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div className="drv-trip-bar drv-desktop-only-flex">
+                            <div className="drv-trip-meta">
+                                <span><FaTachometerAlt /> <strong>{speedKmh} km/h</strong></span>
+                                <span><FaRoad /> <strong>{shortRoad}</strong></span>
+                            </div>
+                            <div className="drv-trip-actions">
+                                {!tripActive ? (
+                                    <button type="button" className="drv-btn-start" onClick={handleStartTrip}>
+                                        <FaPlayCircle /> Start Trip
+                                    </button>
                                 ) : (
-                                    <span className="text-muted">{gpsError ? 'GPS Error' : 'Acquiring GPS...'}</span>
+                                    <button type="button" className="drv-btn-end" onClick={handleEndTrip} disabled={endingTrip}>
+                                        <FaStopCircle /> {endingTrip ? 'Ending Trip...' : 'End Trip'}
+                                    </button>
                                 )}
-                            </p>
-                            {currentLocation && (
-                                <>
-                                    <p className="info-meta">
-                                        {roadName || `${currentLocation.latitude.toFixed(4)}, ${currentLocation.longitude.toFixed(4)}`}
-                                    </p>
-                                    <p className="info-meta" style={{ fontSize: '0.75rem', marginTop: '2px' }}>
-                                        {currentLocation.latitude.toFixed(5)}, {currentLocation.longitude.toFixed(5)}
-                                        {gpsAccuracy !== null && (
-                                            <span style={{ marginLeft: '6px', color: gpsAccuracy > 100 ? '#f59e0b' : '#10b981' }}>
-                                                (±{Math.round(gpsAccuracy)}m{gpsAccuracy > 100 ? ' coarse/Wi-Fi' : ''})
-                                            </span>
-                                        )}
-                                    </p>
-                                </>
+                            </div>
+                        </div>
+
+                        <div className="drv-map-body">
+                            <BusMap
+                                stops={stops}
+                                busLocation={currentLocation}
+                                stopEtas={stopEtas}
+                                showTraffic={true}
+                                prefer3DFallback={true}
+                                viewMode={mapView}
+                                height="410px"
+                            />
+                            {tripActive && (nextStop || targetStop) && (
+                                <button
+                                    type="button"
+                                    className="drv-dest-bar"
+                                    onClick={() => setMobileOpen((prev) => ({ ...prev, stops: true }))}
+                                    title="View upcoming stops"
+                                >
+                                    <div className="drv-dest-left">
+                                        <div className="drv-dest-name">
+                                            {nextStop ? nextStop.stop_name : targetStop.name}
+                                        </div>
+                                        <div className="drv-dest-meta">
+                                            {distLabel ? `${distLabel} · ` : ''}
+                                            {nextStop ? formatPickups(nextStop.present_count) : `${stops.length} stops`}
+                                        </div>
+                                    </div>
+                                    <span className={`drv-dest-pill ${proximity?.tone === 'ok' ? 'ok' : ''}`}>
+                                        {nextStopEta?.eta != null
+                                            ? `${nextStopEta.eta} min away`
+                                            : (proximity?.tone === 'ok' ? 'Arriving' : 'On route')}
+                                    </span>
+                                </button>
                             )}
                         </div>
                     </div>
 
-                    <div className="info-card card">
-                        <div className="info-icon"><FaUsers /></div>
-                        <div className="info-content">
-                            <h3 className="info-label">Total Students</h3>
-                            <p className="info-value">
-                                {manifest.reduce((sum, stop) => sum + stop.present_count, 0)}
-                            </p>
-                            <p className="info-meta">Expected today</p>
-                        </div>
-                    </div>
-
-                    <div className="info-card card">
-                        <div className="info-icon"><FaTrafficLight /></div>
-                        <div className="info-content">
-                            <h3 className="info-label">Trip Status</h3>
-                            <p className="info-value">
-                                {tripActive ? (
-                                    <span className="badge badge-success">Active</span>
-                                ) : (
-                                    <span className="badge badge-warning">Not Started</span>
-                                )}
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Trip Controls */}
-                <div className="trip-controls card">
-                    <h2 className="section-title">Trip Controls</h2>
-                    <div className="controls-grid">
-                        {!tripActive ? (
-                            <button
-                                className="btn btn-primary btn-large"
-                                onClick={handleStartTrip}
-                            >
-                                <FaPlayCircle />
-                                Start Trip
-                            </button>
-                        ) : (
+                    {/* Desktop Right Panel: Compact Tabbed Stops & Quick Actions */}
+                    <aside className="drv-side-card drv-desktop-side">
+                        <div className="drv-tabs" role="tablist">
                             <button
                                 type="button"
-                                className="btn btn-danger btn-large"
-                                onClick={handleEndTrip}
-                                disabled={endingTrip}
+                                role="tab"
+                                aria-selected={rightTab === 'stops'}
+                                className={`drv-tab ${rightTab === 'stops' ? 'active' : ''}`}
+                                onClick={() => setRightTab('stops')}
                             >
-                                {endingTrip ? (
-                                    <>
-                                        <span className="spin"><FaHourglassHalf /></span>
-                                        Ending Trip...
-                                    </>
-                                ) : (
-                                    <>
-                                        <FaStopCircle />
-                                        End Trip
-                                    </>
-                                )}
+                                <FaMapMarkerAlt /> Stops ({manifest.length})
                             </button>
+                            <button
+                                type="button"
+                                role="tab"
+                                aria-selected={rightTab === 'actions'}
+                                className={`drv-tab ${rightTab === 'actions' ? 'active' : ''}`}
+                                onClick={() => setRightTab('actions')}
+                            >
+                                <FaWrench /> Quick Actions
+                            </button>
+                        </div>
+
+                        <div className="drv-tab-body">
+                            {rightTab === 'stops' ? renderStopsList() : renderQuickActions()}
+                        </div>
+                    </aside>
+                </section>
+
+                {/* Mobile Structured Dropdowns: Stops Prioritized First, Telemetry Last */}
+                <section className="drv-mobile-accordions" aria-label="Driver details">
+                    <div className="drv-acc-card">
+                        <button type="button" className="drv-acc-trigger" onClick={() => toggleMobileSection('stops')}>
+                            <span className="drv-acc-left"><FaMapMarkerAlt /> Upcoming Stops &amp; ETA ({manifest.length})</span>
+                            <FaChevronDown className={`drv-acc-chev ${mobileOpen.stops ? 'open' : ''}`} />
+                        </button>
+                        {mobileOpen.stops && (
+                            <div className="drv-acc-body">
+                                {renderStopsList()}
+                            </div>
                         )}
                     </div>
-                </div>
 
-                {/* Student Manifest */}
-                {tripActive && (
-                    <div className="manifest-section card">
-                        <h2 className="section-title">Student Manifest &amp; Live Stop ETAs</h2>
-                        <p className="section-description">
-                            Expected student count and shared {etaSource === 'google_traffic' ? 'Google Traffic' : 'route'} ETA at each stop
-                        </p>
-                        <div className="manifest-table">
-                            <div className="table-header">
-                                <div className="table-cell">Stop</div>
-                                <div className="table-cell">Present</div>
-                                <div className="table-cell">Absent</div>
-                                <div className="table-cell">Total</div>
-                                <div className="table-cell">Live ETA</div>
+                    <div className="drv-acc-card">
+                        <button type="button" className="drv-acc-trigger" onClick={() => toggleMobileSection('actions')}>
+                            <span className="drv-acc-left"><FaWrench /> Quick Actions (Delay · Breakdown)</span>
+                            <FaChevronDown className={`drv-acc-chev ${mobileOpen.actions ? 'open' : ''}`} />
+                        </button>
+                        {mobileOpen.actions && (
+                            <div className="drv-acc-body">
+                                {renderQuickActions()}
                             </div>
-                            {manifest.map((stop) => {
-                                const etaInfo = stopEtas[stop.stop_id];
-                                const etaValue = etaInfo?.eta;
-                                return (
-                                    <div key={stop.stop_id} className="table-row">
-                                        <div className="table-cell">
-                                            <strong>{stop.stop_name}</strong>
-                                        </div>
-                                        <div className="table-cell">
-                                            <span className="badge badge-success">{stop.present_count}</span>
-                                        </div>
-                                        <div className="table-cell">
-                                            <span className="badge badge-error">{stop.absent_count}</span>
-                                        </div>
-                                        <div className="table-cell">
-                                            <strong>{stop.total_students}</strong>
-                                        </div>
-                                        <div className="table-cell">
-                                            {etaInfo?.visited ? (
-                                                <span className="badge badge-success">Visited</span>
-                                            ) : etaValue !== null && etaValue !== undefined ? (
-                                                <span className={`badge ${etaInfo.isLocked ? 'badge-warning' : 'badge-info'}`}>
-                                                    {etaValue} min
-                                                    {etaInfo.trafficDelayMin > 0 ? ` (+${etaInfo.trafficDelayMin}m traffic)` : ''}
-                                                </span>
-                                            ) : (
-                                                <span className="text-muted">--</span>
-                                            )}
-                                        </div>
+                        )}
+                    </div>
+
+                    <div className="drv-acc-card">
+                        <button type="button" className="drv-acc-trigger" onClick={() => toggleMobileSection('telemetry')}>
+                            <span className="drv-acc-left"><FaTrafficLight /> Vehicle Telemetry · {speedKmh} km/h</span>
+                            <FaChevronDown className={`drv-acc-chev ${mobileOpen.telemetry ? 'open' : ''}`} />
+                        </button>
+                        {mobileOpen.telemetry && (
+                            <div className="drv-acc-body drv-mobile-telemetry-grid">
+                                <div className="drv-kpi-card">
+                                    <div className="drv-kpi-body">
+                                        <span className="drv-kpi-label">Speed</span>
+                                        <span className="drv-kpi-val-lg">{speedKmh} km/h</span>
                                     </div>
-                                );
-                            })}
-                        </div>
+                                </div>
+                                <div className="drv-kpi-card">
+                                    <div className="drv-kpi-body">
+                                        <span className="drv-kpi-label">GPS</span>
+                                        <span className="drv-kpi-val-lg">
+                                            {currentLocation ? (gpsAccuracy !== null ? `±${Math.round(gpsAccuracy)}m` : 'Active') : 'Waiting'}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div className="drv-kpi-card">
+                                    <div className="drv-kpi-body">
+                                        <span className="drv-kpi-label">Road</span>
+                                        <span className="drv-kpi-val-lg">{shortRoad}</span>
+                                    </div>
+                                </div>
+                                <div className="drv-kpi-card">
+                                    <div className="drv-kpi-body">
+                                        <span className="drv-kpi-label">Students</span>
+                                        <span className="drv-kpi-val-lg">{totalExpectedStudents}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </div>
-                )}
-
-                {/* Alerts Section */}
-                {tripActive && (
-                    <div className="alerts-grid">
-                        <div className="alert-card card">
-                            <h3 className="section-title"><FaExclamationTriangle /> Report Breakdown</h3>
-                            <textarea
-                                className="form-input"
-                                placeholder="Describe the issue..."
-                                value={breakdownMessage}
-                                onChange={(e) => setBreakdownMessage(e.target.value)}
-                                rows="3"
-                            />
-                            <button
-                                className="btn btn-danger"
-                                onClick={handleReportBreakdown}
-                            >
-                                Report Breakdown
-                            </button>
-                        </div>
-
-                        <div className="alert-card card">
-                            <h3 className="section-title"><FaClock /> Update Delay</h3>
-                            <input
-                                type="number"
-                                className="form-input"
-                                placeholder="Delay in minutes"
-                                value={delayMinutes}
-                                onChange={(e) => setDelayMinutes(e.target.value)}
-                                min="0"
-                            />
-                            <button
-                                className="btn btn-warning"
-                                onClick={handleUpdateDelay}
-                            >
-                                Notify Students
-                            </button>
-                        </div>
-                    </div>
-                )}
-
-                {/* Map (Live Google Traffic layer shown exclusively to the Driver) */}
-                <div className="map-section card">
-                    <h2 className="section-title">Route Map &amp; Live Traffic</h2>
-                    <BusMap
-                        stops={stops}
-                        busLocation={currentLocation}
-                        showTraffic={true}
-                        height="500px"
-                    />
-                </div>
-            </div>
+                </section>
+            </main>
         </div>
     );
 }
