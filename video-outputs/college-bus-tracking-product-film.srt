@@ -1,0 +1,131 @@
+1
+00:00:00,650 --> 00:00:04,237
+Every college morning begins at the bus stop.
+
+2
+00:00:04,237 --> 00:00:08,461
+Students check their watches, scanning down the road,
+
+3
+00:00:08,461 --> 00:00:12,208
+wondering whether the bus is five minutes away,
+
+4
+00:00:12,208 --> 00:00:13,802
+or stuck in traffic.
+
+5
+00:00:15,750 --> 00:00:21,070
+Without live visibility, daily campus transit runs on guesswork.
+
+6
+00:00:21,070 --> 00:00:24,062
+Students wait without arrival times,
+
+7
+00:00:24,062 --> 00:00:27,969
+drivers manage trips without live coordination,
+
+8
+00:00:27,969 --> 00:00:32,790
+and paper attendance rosters leave room for manual errors.
+
+9
+00:00:34,750 --> 00:00:38,989
+Now imagine every campus bus connected in real time.
+
+10
+00:00:38,989 --> 00:00:41,761
+As soon as a driver starts a trip,
+
+11
+00:00:41,761 --> 00:00:45,185
+the bus becomes a live node on the college
+
+12
+00:00:45,185 --> 00:00:50,566
+transit network, streaming verified location data across the city.
+
+13
+00:00:52,517 --> 00:00:57,109
+Raw GPS and motion-sensor readings pass through an enhanced
+
+14
+00:00:57,109 --> 00:00:59,522
+Kalman filter to remove jitter.
+
+15
+00:00:59,522 --> 00:01:05,048
+Along the route, Dijkstra shortest-path routing and Haversine distances
+
+16
+00:01:05,048 --> 00:01:09,485
+continuously compute accurate stop-by-stop arrival times.
+
+17
+00:01:11,550 --> 00:01:16,752
+On the student dashboard, everything updates live over WebSockets.
+
+18
+00:01:16,752 --> 00:01:19,354
+Students see their assigned stop,
+
+19
+00:01:19,354 --> 00:01:22,664
+real-time bus movement on the Leaflet map,
+
+20
+00:01:22,664 --> 00:01:27,630
+and exact arrival minutes—straight from their phone or browser.
+
+21
+00:01:29,683 --> 00:01:34,201
+Boarding confirmation is built right into the same screen.
+
+22
+00:01:34,201 --> 00:01:37,394
+Students confirm their ride with one tap,
+
+23
+00:01:37,394 --> 00:01:40,276
+and 10 minutes after the trip begins,
+
+24
+00:01:40,276 --> 00:01:45,106
+the system automatically locks attendance in SQLite to prevent
+
+25
+00:01:45,106 --> 00:01:46,819
+late or proxy changes.
+
+26
+00:01:48,883 --> 00:01:53,661
+Behind the scenes, Redis caching keeps live coordinates fast
+
+27
+00:01:53,661 --> 00:01:58,995
+and resilient. Transport administrators monitor every active bus on
+
+28
+00:01:58,995 --> 00:02:03,454
+one unified fleet map, while drivers stay connected from
+
+29
+00:02:03,454 --> 00:02:05,683
+departure to campus arrival.
+
+30
+00:02:07,617 --> 00:02:09,767
+Less waiting at the stop.
+
+31
+00:02:09,767 --> 00:02:13,121
+Clearer visibility for transport teams.
+
+32
+00:02:13,121 --> 00:02:17,163
+And accountable boarding for the entire campus.
+
+33
+00:02:17,163 --> 00:02:22,065
+The Real-Time College Bus Tracking and Attendance System.

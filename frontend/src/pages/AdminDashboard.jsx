@@ -1,44 +1,50 @@
 /**
  * Admin Dashboard Component
- * Monitor all buses, view logs, and analytics
+ * Fleet operations, live map, activity logs, and attendance analytics
  */
 
-import { useState, useEffect, useRef } from 'react';
-import { FaUserTie, FaBus, FaGraduationCap, FaCar, FaMap, FaTrafficLight, FaCheckCircle, FaClipboardList, FaChartBar, FaExclamationTriangle, FaClock, FaLock, FaRegFileAlt, FaHourglassHalf, FaPlayCircle, FaFlagCheckered, FaMapMarkerAlt } from 'react-icons/fa';
+import { useState, useEffect, useRef, useMemo } from 'react';
+import {
+    FaBus,
+    FaClipboardList,
+    FaChartBar,
+    FaExclamationTriangle,
+    FaClock,
+    FaLock,
+    FaRegFileAlt,
+    FaHourglassHalf,
+    FaPlayCircle,
+    FaFlagCheckered,
+    FaMapMarkerAlt,
+    FaSyncAlt,
+    FaSearch
+} from 'react-icons/fa';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
 import AdminMap from '../components/AdminMap';
 import websocketService from '../services/websocket.service';
-import ThemeToggle from '../components/ThemeToggle';
 import './AdminDashboard.css';
 
 function AdminDashboard() {
-    const { user, logout } = useAuth();
-    // Get token directly to ensure it's available for requests
+    const { logout } = useAuth();
     const token = localStorage.getItem('token');
-    // OR const { token } = useAuth(); if exposed. useAuth returns { token } 
-    // Let's use localStorage to be safe or update useAuth destructuring.
 
     const [stats, setStats] = useState(null);
     const [buses, setBuses] = useState([]);
     const [logs, setLogs] = useState([]);
     const [analytics, setAnalytics] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [activeTab, setActiveTab] = useState('overview');
+    const [fleetSearch, setFleetSearch] = useState('');
+    const [statusFilter, setStatusFilter] = useState('all');
 
-    // Buffer WebSocket location updates that arrive before the initial API
-    // response has populated the `buses` state.  After the API call resolves
-    // we apply the buffer so nothing is lost due to the race condition.
-    const locationBufferRef = useRef(new Map()); // busId -> { current_lat, current_lng, last_updated }
-
-    // Notification sound ref (optional)
-    const audioRef = useRef(null);
+    const locationBufferRef = useRef(new Map());
 
     useEffect(() => {
         fetchDashboardData();
         connectWebSocket();
 
-        // Fallback: Refresh data every 30 seconds
         const interval = setInterval(fetchDashboardData, 30000);
 
         return () => {
@@ -48,54 +54,48 @@ function AdminDashboard() {
     }, []);
 
     const connectWebSocket = () => {
-        const token = localStorage.getItem('token');
-        websocketService.connect(token);
+        const authToken = localStorage.getItem('token');
+        websocketService.connect(authToken);
 
-        // Listen for all bus locations
         websocketService.onLocationUpdate((data) => {
-            // Always persist the latest position in the buffer so it can be
-            // applied when (or after) the API data is loaded.
             locationBufferRef.current.set(data.busId, {
                 current_lat: data.latitude,
                 current_lng: data.longitude,
                 last_updated: data.timestamp
             });
 
-            setBuses(currentBuses => {
-                return currentBuses.map(bus => {
-                    if (bus.id === data.busId) {
-                        return {
-                            ...bus,
-                            current_lat: data.latitude,
-                            current_lng: data.longitude,
-                            last_updated: data.timestamp
-                        };
-                    }
-                    return bus;
-                });
-            });
+            setBuses((currentBuses) =>
+                currentBuses.map((bus) =>
+                    bus.id === data.busId
+                        ? {
+                              ...bus,
+                              current_lat: data.latitude,
+                              current_lng: data.longitude,
+                              last_updated: data.timestamp
+                          }
+                        : bus
+                )
+            );
         });
 
-        // Listen for new logs/alerts
         websocketService.onNotification((notification) => {
-            // Add to logs immediately
             const newLog = {
-                id: Date.now(), // Temporary ID
+                id: Date.now(),
                 event_type: notification.type || 'alert',
                 description: notification.message,
                 created_at: new Date().toISOString()
             };
 
-            setLogs(prevLogs => [newLog, ...prevLogs].slice(0, 50));
+            setLogs((prevLogs) => [newLog, ...prevLogs].slice(0, 50));
 
-            // Optionally refresh stats if it's a major event
             if (notification.type === 'breakdown' || notification.type === 'trip_start') {
                 fetchDashboardData();
             }
         });
     };
 
-    const fetchDashboardData = async () => {
+    const fetchDashboardData = async (isManual = false) => {
+        if (isManual) setRefreshing(true);
         try {
             const config = {
                 headers: { Authorization: `Bearer ${token}` }
@@ -110,10 +110,7 @@ function AdminDashboard() {
 
             setStats(statsRes.data.data);
 
-            // Merge any real-time locations buffered from WebSocket into the
-            // API data so the map shows up-to-date positions even when the
-            // WebSocket update arrives before the HTTP response does.
-            const busesFromApi = busesRes.data.data.map(bus => {
+            const busesFromApi = busesRes.data.data.map((bus) => {
                 const buffered = locationBufferRef.current.get(bus.id);
                 if (buffered) {
                     return {
@@ -126,34 +123,46 @@ function AdminDashboard() {
                 return bus;
             });
 
-            // Remove buffer entries for buses that are no longer active to
-            // prevent the buffer from growing indefinitely.
-            const activeBusIds = new Set(busesFromApi.filter(b => b.status === 'active').map(b => b.id));
+            const activeBusIds = new Set(busesFromApi.filter((b) => b.status === 'active').map((b) => b.id));
             locationBufferRef.current.forEach((_, id) => {
                 if (!activeBusIds.has(id)) locationBufferRef.current.delete(id);
             });
 
             setBuses(busesFromApi);
-
             setLogs(logsRes.data.data);
             setAnalytics(analyticsRes.data.data);
             setLoading(false);
         } catch (error) {
             console.error('Failed to fetch dashboard data:', error);
             setLoading(false);
+        } finally {
+            if (isManual) setRefreshing(false);
         }
     };
+
+    const filteredBuses = useMemo(() => {
+        const q = fleetSearch.trim().toLowerCase();
+        return buses.filter((bus) => {
+            const matchesStatus = statusFilter === 'all' || (bus.status || 'idle') === statusFilter;
+            const matchesQuery =
+                !q ||
+                (bus.bus_number || '').toLowerCase().includes(q) ||
+                (bus.route_name || '').toLowerCase().includes(q) ||
+                (bus.driver_name || '').toLowerCase().includes(q);
+            return matchesStatus && matchesQuery;
+        });
+    }, [buses, fleetSearch, statusFilter]);
 
     const getBusStatusBadge = (status) => {
         switch (status) {
             case 'active':
-                return <span className="badge badge-success">Active</span>;
+                return <span className="ops-badge ops-badge-success">Active</span>;
             case 'breakdown':
-                return <span className="badge badge-error">Breakdown</span>;
+                return <span className="ops-badge ops-badge-error">Breakdown</span>;
             case 'maintenance':
-                return <span className="badge badge-warning">Maintenance</span>;
+                return <span className="ops-badge ops-badge-warning">Maintenance</span>;
             default:
-                return <span className="badge badge-info">Idle</span>;
+                return <span className="ops-badge ops-badge-neutral">Idle</span>;
         }
     };
 
@@ -173,7 +182,7 @@ function AdminDashboard() {
         return (
             <div className="dashboard-loading">
                 <div className="spin"><FaHourglassHalf /></div>
-                <p>Loading dashboard...</p>
+                <p>Loading fleet operations...</p>
             </div>
         );
     }
@@ -181,230 +190,270 @@ function AdminDashboard() {
     if (!stats) {
         return (
             <div className="dashboard-error">
-                <h2><FaExclamationTriangle /> Failed to load data</h2>
-                <button className="btn btn-primary" onClick={fetchDashboardData}>Retry</button>
+                <h2><FaExclamationTriangle /> Unable to load fleet data</h2>
+                <button type="button" className="btn btn-primary" onClick={() => fetchDashboardData(true)}>
+                    Retry
+                </button>
             </div>
         );
     }
 
+    const presentCount = analytics?.attendance?.present_count || 0;
+    const totalAttendance = analytics?.attendance?.total_records || 0;
+    const attendancePct = totalAttendance > 0 ? Math.round((presentCount / totalAttendance) * 100) : 0;
+
     return (
-        <div className="admin-dashboard">
-            {/* Header */}
-            <header className="dashboard-header">
-                <div className="header-content">
-                    <div className="header-left">
-                        <h1 className="dashboard-title">
-                            <span className="title-icon"><FaUserTie /></span>
-                            Admin Dashboard
-                        </h1>
-                        <p className="dashboard-subtitle">System Overview & Management</p>
+        <div className="admin-ops">
+            <header className="ops-header">
+                <div className="ops-header-inner">
+                    <div className="ops-brand">
+                        <div className="ops-title-row">
+                            <h1 className="ops-title">Fleet Operations</h1>
+                            <span className="ops-live-pill">
+                                <span className="ops-live-dot" /> Live
+                            </span>
+                        </div>
+                        <p className="ops-subtitle">Campus bus tracking, route status, and attendance locks</p>
                     </div>
-                    <div className="header-right">
-                        <ThemeToggle />
-                        <button className="btn btn-secondary" onClick={logout}>
+                    <div className="ops-header-actions">
+                        <button
+                            type="button"
+                            className="btn btn-secondary ops-btn"
+                            onClick={() => fetchDashboardData(true)}
+                            disabled={refreshing}
+                        >
+                            <FaSyncAlt className={refreshing ? 'spin' : ''} />
+                            <span>{refreshing ? 'Refreshing' : 'Refresh'}</span>
+                        </button>
+                        <button type="button" className="btn btn-primary ops-btn" onClick={logout}>
                             Logout
                         </button>
                     </div>
                 </div>
             </header>
 
-            {/* Main Content */}
-            <div className="dashboard-content">
-                {/* Stats Grid */}
-                <div className="stats-grid">
-                    <div className="stat-card card">
-                        <div className="stat-icon"><FaBus /></div>
-                        <div className="stat-content">
-                            <h3 className="stat-label">Total Buses</h3>
-                            <p className="stat-value">{stats.totalBuses}</p>
-                            <p className="stat-meta">
-                                <span className="text-success">{stats.activeBuses} active</span>
-                            </p>
-                        </div>
+            <main className="ops-main">
+                <section className="ops-kpi-grid" aria-label="Fleet summary">
+                    <div className="ops-kpi">
+                        <span className="ops-kpi-label">Total Buses</span>
+                        <span className="ops-kpi-value">{stats.totalBuses}</span>
+                        <span className="ops-kpi-meta ops-meta-good">{stats.activeBuses} active</span>
                     </div>
-
-                    <div className="stat-card card">
-                        <div className="stat-icon"><FaGraduationCap /></div>
-                        <div className="stat-content">
-                            <h3 className="stat-label">Total Students</h3>
-                            <p className="stat-value">{stats.totalStudents}</p>
-                            <p className="stat-meta">Registered users</p>
-                        </div>
+                    <div className="ops-kpi">
+                        <span className="ops-kpi-label">Active Trips</span>
+                        <span className="ops-kpi-value">{stats.activeTrips}</span>
+                        <span className="ops-kpi-meta">On route now</span>
                     </div>
-
-                    <div className="stat-card card">
-                        <div className="stat-icon"><FaCar /></div>
-                        <div className="stat-content">
-                            <h3 className="stat-label">Total Drivers</h3>
-                            <p className="stat-value">{stats.totalDrivers}</p>
-                            <p className="stat-meta">Active drivers</p>
-                        </div>
+                    <div className="ops-kpi">
+                        <span className="ops-kpi-label">Routes</span>
+                        <span className="ops-kpi-value">{stats.totalRoutes}</span>
+                        <span className="ops-kpi-meta">Operational</span>
                     </div>
-
-                    <div className="stat-card card">
-                        <div className="stat-icon"><FaMap /></div>
-                        <div className="stat-content">
-                            <h3 className="stat-label">Active Routes</h3>
-                            <p className="stat-value">{stats.totalRoutes}</p>
-                            <p className="stat-meta">Operational routes</p>
-                        </div>
+                    <div className="ops-kpi">
+                        <span className="ops-kpi-label">Drivers</span>
+                        <span className="ops-kpi-value">{stats.totalDrivers}</span>
+                        <span className="ops-kpi-meta">Assigned fleet</span>
                     </div>
-
-                    <div className="stat-card card">
-                        <div className="stat-icon"><FaTrafficLight /></div>
-                        <div className="stat-content">
-                            <h3 className="stat-label">Active Trips</h3>
-                            <p className="stat-value">{stats.activeTrips}</p>
-                            <p className="stat-meta">Currently running</p>
-                        </div>
+                    <div className="ops-kpi">
+                        <span className="ops-kpi-label">Students</span>
+                        <span className="ops-kpi-value">{stats.totalStudents}</span>
+                        <span className="ops-kpi-meta">Registered</span>
                     </div>
-
-                    <div className="stat-card card">
-                        <div className="stat-icon"><FaCheckCircle /></div>
-                        <div className="stat-content">
-                            <h3 className="stat-label">Today's Attendance</h3>
-                            <p className="stat-value">
-                                {analytics?.attendance?.present_count || 0}
-                            </p>
-                            <p className="stat-meta">
-                                of {analytics?.attendance?.total_records || 0} students
-                            </p>
-                        </div>
+                    <div className="ops-kpi">
+                        <span className="ops-kpi-label">Today&apos;s Attendance</span>
+                        <span className="ops-kpi-value">{presentCount}</span>
+                        <span className="ops-kpi-meta">of {totalAttendance} ({attendancePct}%)</span>
                     </div>
-                </div>
+                </section>
 
-                {/* Tabs */}
-                <div className="tabs-container card">
-                    <div className="tabs-header">
+                <section className="ops-workspace">
+                    <div className="ops-tabs" role="tablist" aria-label="Operations views">
                         <button
-                            className={`tab-btn ${activeTab === 'overview' ? 'active' : ''}`}
+                            type="button"
+                            role="tab"
+                            aria-selected={activeTab === 'overview'}
+                            className={`ops-tab ${activeTab === 'overview' ? 'active' : ''}`}
                             onClick={() => setActiveTab('overview')}
                         >
-                            <FaBus /> Buses
+                            <FaBus /> <span>Fleet &amp; Map</span>
                         </button>
                         <button
-                            className={`tab-btn ${activeTab === 'logs' ? 'active' : ''}`}
+                            type="button"
+                            role="tab"
+                            aria-selected={activeTab === 'logs'}
+                            className={`ops-tab ${activeTab === 'logs' ? 'active' : ''}`}
                             onClick={() => setActiveTab('logs')}
                         >
-                            <FaClipboardList /> Logs
+                            <FaClipboardList /> <span>Activity Logs</span>
+                            <span className="ops-tab-count">{logs.length}</span>
                         </button>
                         <button
-                            className={`tab-btn ${activeTab === 'analytics' ? 'active' : ''}`}
+                            type="button"
+                            role="tab"
+                            aria-selected={activeTab === 'analytics'}
+                            className={`ops-tab ${activeTab === 'analytics' ? 'active' : ''}`}
                             onClick={() => setActiveTab('analytics')}
                         >
-                            <FaChartBar /> Analytics
+                            <FaChartBar /> <span>Analytics</span>
                         </button>
                     </div>
 
-                    <div className="tabs-content">
-                        {/* Buses Tab */}
+                    <div className="ops-panel">
                         {activeTab === 'overview' && (
-                            <div className="buses-table">
-                                <h2 className="section-title">Live Fleet Monitor</h2>
-                                <AdminMap buses={buses} height="400px" />
-
-                                <h2 className="section-title" style={{ marginTop: '2rem' }}>Fleet Status</h2>
-                                <div className="table-responsive">
-                                    <table className="data-table">
-                                        <thead>
-                                            <tr>
-                                                <th>Bus Number</th>
-                                                <th>Route</th>
-                                                <th>Driver</th>
-                                                <th>Status</th>
-                                                <th>Trip Status</th>
-                                                <th>Last Updated</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {buses.map((bus) => (
-                                                <tr key={bus.id}>
-                                                    <td><strong>{bus.bus_number}</strong></td>
-                                                    <td>{bus.route_name}</td>
-                                                    <td>{bus.driver_name || 'Not Assigned'}</td>
-                                                    <td>{getBusStatusBadge(bus.status)}</td>
-                                                    <td>
-                                                        {bus.active_trip_id ? (
-                                                            <span className="badge badge-success">In Trip</span>
-                                                        ) : (
-                                                            <span className="badge badge-info">Idle</span>
-                                                        )}
-                                                    </td>
-                                                    <td>
-                                                        {bus.last_updated
-                                                            ? new Date(bus.last_updated).toLocaleString()
-                                                            : 'N/A'
-                                                        }
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
+                            <div className="ops-fleet-view">
+                                <div className="ops-map-wrap">
+                                    <div className="ops-section-head">
+                                        <h2>Live Fleet Map</h2>
+                                        <span className="ops-section-note">{buses.length} vehicles tracked</span>
+                                    </div>
+                                    <AdminMap buses={buses} height="400px" />
                                 </div>
-                            </div>
-                        )}
 
-                        {/* Logs Tab */}
-                        {activeTab === 'logs' && (
-                            <div className="logs-section">
-                                <h2 className="section-title">System Logs</h2>
-                                <div className="logs-list">
-                                    {logs.map((log) => (
-                                        <div key={log.id} className="log-item">
-                                            <div className="log-icon">{getEventIcon(log.event_type)}</div>
-                                            <div className="log-content">
-                                                <h4 className="log-title">{log.event_type.replace(/_/g, ' ').toUpperCase()}</h4>
-                                                <p className="log-description">{log.description}</p>
-                                                <div className="log-meta">
-                                                    {log.bus_number && <span>Bus: {log.bus_number}</span>}
-                                                    {log.driver_name && <span>Driver: {log.driver_name}</span>}
-                                                    <span>{new Date(log.created_at).toLocaleString()}</span>
-                                                </div>
+                                <div className="ops-table-wrap">
+                                    <div className="ops-table-toolbar">
+                                        <h2>Fleet Status</h2>
+                                        <div className="ops-toolbar-controls">
+                                            <div className="ops-search">
+                                                <FaSearch />
+                                                <input
+                                                    type="text"
+                                                    placeholder="Search bus, route, driver..."
+                                                    value={fleetSearch}
+                                                    onChange={(e) => setFleetSearch(e.target.value)}
+                                                />
+                                            </div>
+                                            <div className="ops-filter-group" role="group" aria-label="Filter by status">
+                                                {['all', 'active', 'idle', 'maintenance', 'breakdown'].map((st) => (
+                                                    <button
+                                                        key={st}
+                                                        type="button"
+                                                        className={`ops-filter-btn ${statusFilter === st ? 'active' : ''}`}
+                                                        onClick={() => setStatusFilter(st)}
+                                                    >
+                                                        {st.charAt(0).toUpperCase() + st.slice(1)}
+                                                    </button>
+                                                ))}
                                             </div>
                                         </div>
-                                    ))}
+                                    </div>
+
+                                    <div className="table-responsive">
+                                        <table className="ops-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Bus Number</th>
+                                                    <th>Route</th>
+                                                    <th>Driver</th>
+                                                    <th>Status</th>
+                                                    <th>Trip</th>
+                                                    <th>Last Updated</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {filteredBuses.length === 0 ? (
+                                                    <tr>
+                                                        <td colSpan="6" className="ops-empty-cell">
+                                                            No buses match the current filter.
+                                                        </td>
+                                                    </tr>
+                                                ) : (
+                                                    filteredBuses.map((bus) => (
+                                                        <tr key={bus.id}>
+                                                            <td><strong>{bus.bus_number}</strong></td>
+                                                            <td>{bus.route_name || '—'}</td>
+                                                            <td>{bus.driver_name || 'Unassigned'}</td>
+                                                            <td>{getBusStatusBadge(bus.status)}</td>
+                                                            <td>
+                                                                {bus.active_trip_id ? (
+                                                                    <span className="ops-badge ops-badge-success">In Trip</span>
+                                                                ) : (
+                                                                    <span className="ops-badge ops-badge-neutral">Idle</span>
+                                                                )}
+                                                            </td>
+                                                            <td className="ops-td-time">
+                                                                {bus.last_updated
+                                                                    ? new Date(bus.last_updated).toLocaleString()
+                                                                    : 'N/A'}
+                                                            </td>
+                                                        </tr>
+                                                    ))
+                                                )}
+                                            </tbody>
+                                        </table>
+                                    </div>
                                 </div>
                             </div>
                         )}
 
-                        {/* Analytics Tab */}
-                        {activeTab === 'analytics' && (
-                            <div className="analytics-section">
-                                <h2 className="section-title">Analytics & Insights</h2>
+                        {activeTab === 'logs' && (
+                            <div className="ops-logs-view">
+                                <div className="ops-section-head">
+                                    <h2>System Activity Logs</h2>
+                                    <span className="ops-section-note">Latest {logs.length} events</span>
+                                </div>
+                                {logs.length === 0 ? (
+                                    <p className="ops-empty-cell">No recent activity logs recorded.</p>
+                                ) : (
+                                    <div className="ops-logs-list">
+                                        {logs.map((log) => (
+                                            <div key={log.id} className="ops-log-row">
+                                                <div className="ops-log-icon">{getEventIcon(log.event_type)}</div>
+                                                <div className="ops-log-body">
+                                                    <div className="ops-log-top">
+                                                        <span className="ops-log-type">
+                                                            {log.event_type.replace(/_/g, ' ').toUpperCase()}
+                                                        </span>
+                                                        <span className="ops-log-time">
+                                                            {new Date(log.created_at).toLocaleString()}
+                                                        </span>
+                                                    </div>
+                                                    <p className="ops-log-desc">{log.description}</p>
+                                                    {(log.bus_number || log.driver_name) && (
+                                                        <div className="ops-log-meta">
+                                                            {log.bus_number && <span>Bus {log.bus_number}</span>}
+                                                            {log.driver_name && <span>Driver: {log.driver_name}</span>}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
 
-                                {/* Attendance Stats */}
-                                <div className="analytics-card card-glass">
-                                    <h3 className="analytics-title"><FaChartBar /> Attendance Overview</h3>
-                                    <div className="analytics-grid">
-                                        <div className="analytics-item">
-                                            <span className="analytics-label">Present</span>
-                                            <span className="analytics-value text-success">
-                                                {analytics?.attendance?.present_count || 0}
-                                            </span>
+                        {activeTab === 'analytics' && (
+                            <div className="ops-analytics-grid">
+                                <div className="ops-card">
+                                    <h3>Attendance Summary</h3>
+                                    <div className="ops-att-bar" aria-hidden="true">
+                                        <div className="ops-att-fill" style={{ width: `${attendancePct}%` }} />
+                                    </div>
+                                    <div className="ops-att-metrics">
+                                        <div>
+                                            <span className="ops-kpi-label">Present</span>
+                                            <strong className="ops-num ops-meta-good">{presentCount}</strong>
                                         </div>
-                                        <div className="analytics-item">
-                                            <span className="analytics-label">Absent</span>
-                                            <span className="analytics-value text-error">
+                                        <div>
+                                            <span className="ops-kpi-label">Absent</span>
+                                            <strong className="ops-num ops-meta-bad">
                                                 {analytics?.attendance?.absent_count || 0}
-                                            </span>
+                                            </strong>
                                         </div>
-                                        <div className="analytics-item">
-                                            <span className="analytics-label">Total</span>
-                                            <span className="analytics-value">
-                                                {analytics?.attendance?.total_records || 0}
-                                            </span>
+                                        <div>
+                                            <span className="ops-kpi-label">Total</span>
+                                            <strong className="ops-num">{totalAttendance}</strong>
                                         </div>
                                     </div>
                                 </div>
 
-                                {/* Route Distribution */}
-                                <div className="analytics-card card-glass">
-                                    <h3 className="analytics-title"><FaMap /> Route Distribution</h3>
-                                    <div className="route-list">
-                                        {analytics?.routeDistribution?.map((route, index) => (
-                                            <div key={index} className="route-item">
-                                                <span className="route-name">{route.route_name}</span>
-                                                <span className="route-count badge badge-info">
+                                <div className="ops-card">
+                                    <h3>Route Distribution</h3>
+                                    <div className="ops-list">
+                                        {(analytics?.routeDistribution || []).map((route, index) => (
+                                            <div key={index} className="ops-list-row">
+                                                <span>{route.route_name}</span>
+                                                <span className="ops-badge ops-badge-info">
                                                     {route.student_count} students
                                                 </span>
                                             </div>
@@ -412,21 +461,16 @@ function AdminDashboard() {
                                     </div>
                                 </div>
 
-                                {/* Trip Statistics */}
-                                <div className="analytics-card card-glass">
-                                    <h3 className="analytics-title"><FaTrafficLight /> Recent Trip Statistics</h3>
-                                    <div className="trips-table">
-                                        {analytics?.trips?.map((trip, index) => (
-                                            <div key={index} className="trip-row">
-                                                <span className="trip-date">{trip.date}</span>
-                                                <span className="trip-stat">
-                                                    {trip.trip_count} trips
-                                                </span>
-                                                <span className="trip-stat">
-                                                    Avg delay: {trip.avg_delay?.toFixed(1) || 0} min
-                                                </span>
+                                <div className="ops-card ops-card-wide">
+                                    <h3>Recent Trip Statistics</h3>
+                                    <div className="ops-list">
+                                        {(analytics?.trips || []).map((trip, index) => (
+                                            <div key={index} className="ops-list-row">
+                                                <strong>{trip.date}</strong>
+                                                <span>{trip.trip_count} trips</span>
+                                                <span>Avg delay: {trip.avg_delay?.toFixed(1) || 0} min</span>
                                                 {trip.breakdown_count > 0 && (
-                                                    <span className="trip-stat text-error">
+                                                    <span className="ops-badge ops-badge-error">
                                                         {trip.breakdown_count} breakdowns
                                                     </span>
                                                 )}
@@ -437,8 +481,8 @@ function AdminDashboard() {
                             </div>
                         )}
                     </div>
-                </div>
-            </div>
+                </section>
+            </main>
         </div>
     );
 }

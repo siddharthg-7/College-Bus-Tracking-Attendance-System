@@ -1,0 +1,79 @@
+1
+00:00:00,550 --> 00:00:02,764
+Ever waited for your college bus
+
+2
+00:00:02,764 --> 00:00:04,702
+without knowing where it is?
+
+3
+00:00:05,950 --> 00:00:08,698
+For students, it's uncertainty.
+
+4
+00:00:08,698 --> 00:00:10,826
+For parents, it's worry.
+
+5
+00:00:10,826 --> 00:00:12,334
+And for colleges,
+
+6
+00:00:12,334 --> 00:00:15,614
+managing multiple buses and routes is
+
+7
+00:00:15,614 --> 00:00:16,678
+a challenge.
+
+8
+00:00:18,017 --> 00:00:19,938
+What if you could see your
+
+9
+00:00:19,938 --> 00:00:21,785
+college bus in real time?
+
+10
+00:00:23,150 --> 00:00:24,707
+Track your bus live,
+
+11
+00:00:24,707 --> 00:00:27,042
+follow its route and know when
+
+12
+00:00:27,042 --> 00:00:28,910
+it's expected to arrive.
+
+13
+00:00:31,750 --> 00:00:34,176
+Even attendance is connected to the
+
+14
+00:00:34,176 --> 00:00:37,364
+journey, with ETA-based restrictions that help
+
+15
+00:00:37,364 --> 00:00:39,166
+prevent premature marking.
+
+16
+00:00:41,217 --> 00:00:43,365
+Students stay informed.
+
+17
+00:00:43,365 --> 00:00:46,074
+Drivers share their journeys.
+
+18
+00:00:46,074 --> 00:00:50,745
+Administrators manage transportation more clearly.
+
+19
+00:00:52,583 --> 00:00:56,430
+Less uncertainty. Better coordination.
+
+20
+00:00:56,430 --> 00:00:59,567
+Smarter college transportation.

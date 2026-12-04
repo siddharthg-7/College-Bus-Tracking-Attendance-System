@@ -10,7 +10,6 @@ import axios from 'axios';
 import websocketService from '../services/websocket.service';
 import BusMap from '../components/BusMap';
 import NotificationPanel from '../components/NotificationPanel';
-import ThemeToggle from '../components/ThemeToggle';
 import './StudentDashboard.css';
 
 // Advanced tracking features
@@ -473,7 +472,6 @@ function StudentDashboard() {
                         <p className="dashboard-subtitle">Welcome, {student.name}</p>
                     </div>
                     <div className="header-right">
-                        <ThemeToggle />
                         <button
                             className="btn-icon"
                             onClick={() => setShowNotifications(!showNotifications)}

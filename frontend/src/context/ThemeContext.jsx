@@ -1,53 +1,26 @@
 /**
  * Theme Context
- * Manages light/dark mode theme state and persistence
+ * Enforces the light/white theme across the application.
  */
 
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 
 const ThemeContext = createContext();
 
 export function ThemeProvider({ children }) {
-    // Initialize theme from localStorage or system preference
-    const getInitialTheme = () => {
-        const savedTheme = localStorage.getItem('theme');
-        if (savedTheme) {
-            return savedTheme;
-        }
-
-        // Check system preference
-        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-            return 'dark';
-        }
-
-        return 'dark'; // Default to dark
-    };
-
-    const [theme, setTheme] = useState(getInitialTheme);
-
     useEffect(() => {
-        // Apply theme to document
-        document.documentElement.setAttribute('data-theme', theme);
-        
-        // Also toggle .dark class for Tailwind compatibility
-        if (theme === 'dark') {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.documentElement.classList.remove('dark');
+        try {
+            localStorage.removeItem('theme');
+        } catch {
+            // Ignore storage access errors
         }
-
-        // Save to localStorage
-        localStorage.setItem('theme', theme);
-    }, [theme]);
-
-    const toggleTheme = () => {
-        setTheme(prevTheme => prevTheme === 'dark' ? 'light' : 'dark');
-    };
+    }, []);
 
     const value = {
-        theme,
-        toggleTheme,
-        isDark: theme === 'dark'
+        theme: 'light',
+        isDark: false
     };
 
     return (

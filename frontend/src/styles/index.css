@@ -44,6 +44,7 @@
     --bg: var(--color-background);
     --text: var(--color-foreground);
     --border: var(--color-border);
+    --border-hover: #cbd5e1;
     --primary: var(--color-primary);
     --secondary: var(--color-secondary);
     --muted: var(--color-muted);
@@ -90,22 +91,6 @@
     --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
     --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
   }
-
-  .dark {
-    --bg: hsl(222.2 84% 4.9%);
-    --text: hsl(210 40% 98%);
-    --card: hsl(222.2 84% 4.9%);
-    --elevated: hsl(217.2 32.6% 17.5%);
-    --border: hsl(217.2 32.6% 17.5%);
-    --divider: hsl(217.2 32.6% 17.5%);
-    --text-secondary: hsl(215 20.2% 65.1%);
-    --text-muted: hsl(215 20.2% 55.1%);
-
-    --success-light: rgba(16, 185, 129, 0.1);
-    --error-light: rgba(239, 68, 68, 0.1);
-    --warning-light: rgba(245, 158, 11, 0.1);
-    --info-light: rgba(59, 130, 246, 0.1);
-  }
 }
 
 /* Common Layout & UI Components for Dashboards */
@@ -145,36 +130,26 @@
   }
 
   .btn-secondary {
-    background-color: var(--card);
-    color: var(--text);
-    border-color: var(--border);
+    background-color: #ffffff;
+    color: #0f172a;
+    border-color: #cbd5e1;
   }
 
   .btn-secondary:hover:not(:disabled) {
-    background-color: var(--divider);
-    border-color: var(--border-hover);
+    background-color: #f1f5f9;
+    border-color: #94a3b8;
   }
 
   /* I'M COMING Button: High-Contrast Black/White variant */
   .btn-success {
-    background-color: #000000;
+    background-color: #0f172a;
     color: #ffffff;
-    border-color: #000000;
+    border-color: #0f172a;
   }
 
   .btn-success:hover:not(:disabled) {
-    background-color: #333333;
+    background-color: #1e293b;
     box-shadow: var(--shadow-md);
-  }
-
-  .dark .btn-success {
-    background-color: #ffffff;
-    color: #000000;
-    border-color: #ffffff;
-  }
-
-  .dark .btn-success:hover:not(:disabled) {
-    background-color: #f1f5f9;
   }
 
   .btn-danger {
