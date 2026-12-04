@@ -19,7 +19,9 @@ function StudentDashboard() {
     const { user, logout } = useAuth();
     const [dashboardData, setDashboardData] = useState(null);
     const [busLocation, setBusLocation] = useState(null);
+    const [userLocation, setUserLocation] = useState(null);
     const [eta, setEta] = useState(null);
+    const [etaMeta, setEtaMeta] = useState({ trafficDelayMin: 0, etaSource: 'dijkstra' });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [attendanceStatus, setAttendanceStatus] = useState('absent');
@@ -38,6 +40,7 @@ function StudentDashboard() {
     // Ref to track the student's route ID, used to discover the bus ID via
     // ETA updates when the bus starts a trip after the page was loaded.
     const myRouteIdRef = useRef(null);
+    const myStopIdRef = useRef(null);
 
     // Selection State
     const [availableRoutes, setAvailableRoutes] = useState([]);
@@ -51,6 +54,33 @@ function StudentDashboard() {
         fetchDashboardData();
         return () => {
             websocketService.disconnect();
+        };
+    }, []);
+
+    // Track student's own current location locally for the "You are here" map pin
+    useEffect(() => {
+        if (!navigator.geolocation) return;
+
+        const watchId = navigator.geolocation.watchPosition(
+            (position) => {
+                setUserLocation({
+                    latitude: position.coords.latitude,
+                    longitude: position.coords.longitude,
+                    accuracy: position.coords.accuracy
+                });
+            },
+            () => {
+                // Silent fallback if user denies location permission
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 15000,
+                maximumAge: 10000
+            }
+        );
+
+        return () => {
+            navigator.geolocation.clearWatch(watchId);
         };
     }, []);
 
@@ -76,6 +106,9 @@ function StudentDashboard() {
                 }
                 if (data.stop?.routeId) {
                     myRouteIdRef.current = data.stop.routeId;
+                }
+                if (data.stop?.id) {
+                    myStopIdRef.current = data.stop.id;
                 }
 
                 connectWebSocket(); // Connect only if we have a selection to finish setup
@@ -109,8 +142,16 @@ function StudentDashboard() {
         try {
             const response = await axios.get('/api/student/bus-location');
             if (response.data.data?.busActive) {
-                setBusLocation(response.data.data.location);
-                setEta(response.data.data.eta);
+                const locData = response.data.data;
+                setBusLocation(locData.location);
+                setEta(locData.eta);
+                if (typeof locData.isLocked === 'boolean') {
+                    setIsLocked(locData.isLocked);
+                }
+                setEtaMeta({
+                    trafficDelayMin: locData.trafficDelayMin || 0,
+                    etaSource: locData.etaSource || 'dijkstra'
+                });
             }
         } catch (error) {
             // Non-critical: bus location will be received via WebSocket once the driver is active.
@@ -161,16 +202,21 @@ function StudentDashboard() {
                 myBusIdRef.current = data.busId;
             }
 
-            setDashboardData(currentData => {
-                if (currentData?.stop) {
-                    const myStop = data.stops.find(s => s.stopId === currentData.stop.id);
-                    if (myStop) {
-                        setEta(myStop.eta);
-                        setIsLocked(myStop.isLocked);
-                    }
+            if (myRouteIdRef.current !== null && data.routeId !== myRouteIdRef.current) {
+                return;
+            }
+
+            if (Array.isArray(data.stops) && myStopIdRef.current !== null) {
+                const myStop = data.stops.find(s => s.stopId === myStopIdRef.current);
+                if (myStop) {
+                    setEta(myStop.eta);
+                    setIsLocked(myStop.isLocked);
+                    setEtaMeta({
+                        trafficDelayMin: myStop.trafficDelayMin || 0,
+                        etaSource: myStop.etaSource || data.etaSource || 'dijkstra'
+                    });
                 }
-                return currentData;
-            });
+            }
         });
 
         // Listen for stop visit events
@@ -285,10 +331,10 @@ function StudentDashboard() {
 
     // --- Selection Handlers ---
 
-    const handleRouteSelect = async (e) => {
+    const handleRouteSelect = async (e, preserveStopId = '') => {
         const routeId = e.target.value;
         setSelectedRouteId(routeId);
-        setSelectedStopId('');
+        setSelectedStopId(preserveStopId);
 
         if (routeId) {
             setIsSelectionLoading(true);
@@ -323,10 +369,18 @@ function StudentDashboard() {
             });
 
             if (response.data.success) {
-                alert("Selection saved!");
+                const savedData = response.data.data;
                 setIsChangingStop(false);
-                setLoading(true); // reload dashboard
-                fetchDashboardData();
+                setEta(savedData?.eta ?? null);
+                setIsLocked(Boolean(savedData?.isLocked));
+                setEtaMeta({
+                    trafficDelayMin: savedData?.trafficDelayMin || 0,
+                    etaSource: savedData?.etaSource || 'dijkstra'
+                });
+                setBusDistance(null);
+                setLoading(true);
+                await fetchDashboardData();
+                alert("Selection saved!");
             }
         } catch (error) {
             alert(error.response?.data?.message || "Failed to save selection");
@@ -336,9 +390,27 @@ function StudentDashboard() {
     const confirmAttendance = async (status) => {
         try {
             const response = await axios.post('/api/student/attendance', { status });
+            const resData = response.data.data;
+
+            if (resData) {
+                if (resData.eta !== undefined) {
+                    setEta(resData.eta);
+                }
+                if (typeof resData.isLocked === 'boolean') {
+                    setIsLocked(resData.isLocked);
+                }
+                setEtaMeta({
+                    trafficDelayMin: resData.trafficDelayMin || 0,
+                    etaSource: resData.etaSource || 'dijkstra'
+                });
+            }
+
             if (response.data.success) {
                 setAttendanceStatus(status);
+                await fetchBusLocation();
                 alert(response.data.message);
+            } else {
+                alert(response.data.message || 'Attendance update rejected');
             }
         } catch (error) {
             alert(error.response?.data?.message || 'Failed to confirm attendance');
@@ -507,9 +579,7 @@ function StudentDashboard() {
                                 onClick={() => {
                                     setIsChangingStop(true);
                                     setSelectedRouteId(stop.routeId);
-                                    // Trigger fetch of stops
-                                    handleRouteSelect({ target: { value: stop.routeId } });
-                                    setSelectedStopId(stop.id);
+                                    handleRouteSelect({ target: { value: stop.routeId } }, stop.id);
                                 }}
                             >
                                 Change Stop
@@ -547,6 +617,11 @@ function StudentDashboard() {
                                     <span className="text-muted">--</span>
                                 )}
                             </p>
+                            {eta !== null && etaMeta.trafficDelayMin > 0 && (
+                                <p className="info-meta" style={{ color: '#f59e0b' }}>
+                                    Includes +{etaMeta.trafficDelayMin} min live traffic
+                                </p>
+                            )}
                             {busDistance !== null && busLocation && (
                                 <p className="info-meta" style={{ color: busDistance < 500 ? '#10b981' : '#6b7280' }}>
                                     <FaMapMarkerAlt /> {busDistance}m away
@@ -608,6 +683,7 @@ function StudentDashboard() {
                     <BusMap
                         stops={routeStops}
                         busLocation={busLocation}
+                        userLocation={userLocation}
                         myStopId={stop.id}
                         visitedStops={visitedStops}
                         height="500px"

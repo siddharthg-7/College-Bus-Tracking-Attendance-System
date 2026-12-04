@@ -6,6 +6,7 @@
 const { getInstance } = require('./database.service');
 const Graph = require('../dataStructures/Graph');
 const HashMap = require('../dataStructures/HashMap');
+const googleRoutesEtaService = require('./googleRoutesEta.service');
 
 class AttendanceLockService {
     constructor() {
@@ -121,18 +122,103 @@ class AttendanceLockService {
     }
 
     /**
-     * Update attendance lock status in database
-     * @param {number} tripId - Current trip ID
-     * @param {number} routeId - Route ID
-     * @param {Object} currentLocation - Current bus location
+     * Get all stops with their lock status for a route (traffic-aware when available)
      */
-    updateAttendanceLocks(tripId, routeId, currentLocation) {
+    async getStopsWithLockStatusWithTraffic(routeId, currentLocation, tripId = null) {
+        const graph = this.routeGraphs.get(routeId);
+        if (!graph) {
+            return { stopsStatus: [], etaSource: 'dijkstra' };
+        }
+
+        const orderedStops = graph
+            .getAllStops()
+            .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
+
+        // Load visited stops for the active trip today (if any)
+        const visitedStopIds = new Set();
+        if (tripId) {
+            try {
+                const today = new Date().toISOString().split('T')[0];
+                const visitedRows = this.db.query(
+                    `SELECT stop_id FROM stop_visits WHERE trip_id = ? AND date = ?`,
+                    [tripId, today]
+                );
+                visitedRows.forEach((r) => visitedStopIds.add(r.stop_id));
+            } catch {
+                // Ignore if stop_visits table isn't populated
+            }
+        }
+
+        const trafficResult = await googleRoutesEtaService.getTrafficStopETAs(
+            routeId,
+            currentLocation,
+            orderedStops,
+            visitedStopIds
+        );
+
+        const etaSource = trafficResult?.source || 'dijkstra';
+        const stopsStatus = orderedStops.map((stop) => {
+            const trafficEntry = trafficResult?.etaByStopId?.get(stop.id);
+            let fallbackEta = this.calculateETA(routeId, currentLocation, stop.id);
+
+            // If Dijkstra returned Infinity (stop earlier than nearestStop) and not visited,
+            // fall back to direct Haversine ETA at 30 km/h instead of null
+            if (fallbackEta === Infinity && !visitedStopIds.has(stop.id)) {
+                const directKm = graph.haversineDistance(
+                    currentLocation.lat,
+                    currentLocation.lng,
+                    stop.latitude,
+                    stop.longitude
+                );
+                fallbackEta = Math.round((directKm / 30) * 60);
+            }
+
+            const eta = trafficEntry !== undefined
+                ? trafficEntry.eta
+                : (visitedStopIds.has(stop.id) ? 0 : fallbackEta);
+
+            const visited = Boolean(trafficEntry?.visited || visitedStopIds.has(stop.id));
+            const isLocked = visited || (eta !== null && eta <= this.lockThreshold);
+
+            return {
+                stopId: stop.id,
+                name: stop.name,
+                latitude: stop.latitude,
+                longitude: stop.longitude,
+                sequence: stop.sequence,
+                eta,
+                staticEta: trafficEntry?.staticEta ?? eta,
+                trafficDelayMin: trafficEntry?.trafficDelayMin ?? 0,
+                visited,
+                etaSource,
+                isLocked,
+                lockThreshold: this.lockThreshold
+            };
+        });
+
+        return { stopsStatus, etaSource };
+    }
+
+    /**
+     * Calculate single-stop traffic-aware ETA (falls back to Dijkstra)
+     */
+    async calculateTrafficETA(routeId, currentLocation, targetStopId, tripId = null) {
+        const { stopsStatus } = await this.getStopsWithLockStatusWithTraffic(routeId, currentLocation, tripId);
+        const match = stopsStatus.find((s) => s.stopId === targetStopId);
+        if (match && match.eta !== null) {
+            return match.eta;
+        }
+        return this.calculateETA(routeId, currentLocation, targetStopId);
+    }
+
+    /**
+     * Apply attendance locks in database for a computed stopsStatus array
+     */
+    _applyLocks(stopsStatus) {
         const today = new Date().toISOString().split('T')[0];
-        const stopsStatus = this.getStopsWithLockStatus(routeId, currentLocation);
 
         stopsStatus.forEach(stop => {
             if (stop.isLocked) {
-                // Lock attendance for this stop
                 this.db.execute(
                     `UPDATE attendance 
                      SET is_locked = 1 
@@ -146,55 +232,72 @@ class AttendanceLockService {
     }
 
     /**
-     * Confirm student attendance
+     * Update attendance lock status in database (sync Dijkstra)
+     */
+    updateAttendanceLocks(tripId, routeId, currentLocation) {
+        const stopsStatus = this.getStopsWithLockStatus(routeId, currentLocation);
+        return this._applyLocks(stopsStatus);
+    }
+
+    /**
+     * Update attendance lock status using Google Traffic-aware ETAs (with Dijkstra fallback)
+     */
+    async updateAttendanceLocksWithTraffic(tripId, routeId, currentLocation) {
+        const { stopsStatus, etaSource } = await this.getStopsWithLockStatusWithTraffic(routeId, currentLocation, tripId);
+        this._applyLocks(stopsStatus);
+        return { stopsStatus, etaSource };
+    }
+
+    /**
+     * Confirm or update student attendance ('present' or 'absent') without creating duplicates
      * @param {number} studentId - Student ID
      * @param {number} stopId - Stop ID
-     * @param {number} tripId - Current trip ID
+     * @param {number|null} tripId - Current trip ID
+     * @param {string} status - 'present' | 'absent'
      * @returns {Object} - Success status and message
      */
-    confirmAttendance(studentId, stopId, tripId) {
+    confirmAttendance(studentId, stopId, tripId, status = 'present') {
         const today = new Date().toISOString().split('T')[0];
 
-        // Check if attendance record exists
         const attendance = this.db.queryOne(
             `SELECT id, is_locked FROM attendance 
-             WHERE student_id = ? AND stop_id = ? AND date = ?`,
-            [studentId, stopId, today]
+             WHERE student_id = ? AND date = ?
+             ORDER BY id DESC LIMIT 1`,
+            [studentId, today]
         );
 
-        if (!attendance) {
-            // Create new attendance record
-            this.db.execute(
-                `INSERT INTO attendance (student_id, stop_id, trip_id, date, status, confirmed_at, is_locked)
-                 VALUES (?, ?, ?, ?, 'present', CURRENT_TIMESTAMP, 0)`,
-                [studentId, stopId, tripId, today]
-            );
-
-            return {
-                success: true,
-                message: 'Attendance confirmed successfully'
-            };
-        }
-
-        // Check if already locked
-        if (attendance.is_locked) {
+        if (attendance && attendance.is_locked) {
             return {
                 success: false,
                 message: 'Attendance is locked. Bus is too close to your stop.'
             };
         }
 
-        // Update attendance to present
-        this.db.execute(
-            `UPDATE attendance 
-             SET status = 'present', confirmed_at = CURRENT_TIMESTAMP, trip_id = ?
-             WHERE id = ?`,
-            [tripId, attendance.id]
-        );
+        if (!attendance) {
+            this.db.execute(
+                `INSERT INTO attendance (student_id, stop_id, trip_id, date, status, confirmed_at, is_locked)
+                 VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 0)`,
+                [studentId, stopId, tripId, today, status]
+            );
+        } else {
+            this.db.execute(
+                `UPDATE attendance 
+                 SET status = ?, stop_id = ?, confirmed_at = CURRENT_TIMESTAMP, trip_id = COALESCE(?, trip_id)
+                 WHERE id = ?`,
+                [status, stopId, tripId, attendance.id]
+            );
+            // Clean up any legacy duplicate rows for the same student & day
+            this.db.execute(
+                `DELETE FROM attendance WHERE student_id = ? AND date = ? AND id != ?`,
+                [studentId, today, attendance.id]
+            );
+        }
 
         return {
             success: true,
-            message: 'Attendance confirmed successfully'
+            message: status === 'present'
+                ? 'Attendance confirmed successfully'
+                : 'Marked as absent'
         };
     }
 
@@ -212,9 +315,9 @@ class AttendanceLockService {
                 s.id as stop_id,
                 s.name as stop_name,
                 s.sequence_order,
-                COUNT(CASE WHEN a.status = 'present' THEN 1 END) as present_count,
-                COUNT(CASE WHEN a.status = 'absent' THEN 1 END) as absent_count,
-                COUNT(*) as total_students
+                COUNT(DISTINCT CASE WHEN a.status = 'present' THEN a.student_id END) as present_count,
+                COUNT(DISTINCT CASE WHEN a.status = 'absent' THEN a.student_id END) as absent_count,
+                COUNT(DISTINCT a.student_id) as total_students
             FROM stops s
             LEFT JOIN attendance a ON s.id = a.stop_id AND a.date = ?
             WHERE s.route_id = ?
@@ -238,7 +341,8 @@ class AttendanceLockService {
             `SELECT a.*, s.name as stop_name, s.latitude, s.longitude
              FROM attendance a
              JOIN stops s ON a.stop_id = s.id
-             WHERE a.student_id = ? AND a.date = ?`,
+             WHERE a.student_id = ? AND a.date = ?
+             ORDER BY a.id DESC LIMIT 1`,
             [studentId, today]
         );
     }

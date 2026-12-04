@@ -171,8 +171,12 @@ io.on('connection', (socket) => {
                 [bus.trip_id, latitude, longitude, speed || 0]
             );
 
-            // Broadcast updates
-            const stopsStatus = attendanceLockService.updateAttendanceLocks(bus.trip_id, bus.route_id, { lat: latitude, lng: longitude });
+            // Broadcast updates using shared traffic-aware ETA source
+            const { stopsStatus, etaSource } = await attendanceLockService.updateAttendanceLocksWithTraffic(
+                bus.trip_id,
+                bus.route_id,
+                { lat: latitude, lng: longitude }
+            );
             
             const payload = { 
                 busId: bus.id, 
@@ -186,7 +190,13 @@ io.on('connection', (socket) => {
             cacheService.setBusLocation(bus.id, payload);
             
             io.emit('receive-location', payload);
-            io.emit('eta-update', { busId: bus.id, routeId: bus.route_id, stops: stopsStatus });
+            io.emit('eta-update', {
+                busId: bus.id,
+                routeId: bus.route_id,
+                etaSource,
+                stops: stopsStatus,
+                updatedAt: payload.timestamp
+            });
 
         } catch (error) {
             console.error('Error processing location:', error);
@@ -257,8 +267,12 @@ io.on('connection', (socket) => {
                 [latest.latitude, latest.longitude, new Date(latest.timestamp).toISOString(), bus.id]
             );
 
-            // Broadcast the latest state for live tracking
-            const stopsStatus = attendanceLockService.updateAttendanceLocks(bus.trip_id, bus.route_id, { lat: latest.latitude, lng: latest.longitude });
+            // Broadcast the latest state for live tracking using shared traffic-aware ETA
+            const { stopsStatus, etaSource } = await attendanceLockService.updateAttendanceLocksWithTraffic(
+                bus.trip_id,
+                bus.route_id,
+                { lat: latest.latitude, lng: latest.longitude }
+            );
             
             const payload = { 
                 busId: bus.id, 
@@ -272,7 +286,13 @@ io.on('connection', (socket) => {
             cacheService.setBusLocation(bus.id, payload);
             
             io.emit('receive-location', payload);
-            io.emit('eta-update', { busId: bus.id, routeId: bus.route_id, stops: stopsStatus });
+            io.emit('eta-update', {
+                busId: bus.id,
+                routeId: bus.route_id,
+                etaSource,
+                stops: stopsStatus,
+                updatedAt: payload.timestamp
+            });
 
         } catch (error) {
             console.error('Error processing batch location:', error);

@@ -616,70 +616,89 @@ class IMUSensorFusion {
 }
 
 /**
- * Map Matching / Road Snapping (OpenStreetMap)
- * Prevents vehicle from appearing on sidewalks or through buildings
- * Uses Nominatim API (free, no API key required)
+ * Map Matching / Address Resolution
+ * Resolves readable street/area address via backend proxy without corrupting
+ * raw GPS latitude/longitude coordinates.
  */
 class MapMatcher {
     constructor() {
-        this.cache = new Map(); // Cache snapped coordinates
-        this.maxCacheSize = 1000;
+        this.cache = new Map(); // ~11m grid key -> { roadName, fullAddress }
+        this.maxCacheSize = 500;
+        this.lastLookupAt = 0;
+        this.minIntervalMs = 5000;
     }
 
     /**
-     * Snap coordinate to nearest road using OpenStreetMap Nominatim
+     * Resolve readable road/area address for the given GPS coordinate.
+     * Always preserves the input latitude/longitude.
      */
     async snapToRoad(latitude, longitude) {
-        const cacheKey = `${latitude.toFixed(5)},${longitude.toFixed(5)}`;
+        const cacheKey = `${Number(latitude).toFixed(4)},${Number(longitude).toFixed(4)}`;
 
-        // Check cache
         if (this.cache.has(cacheKey)) {
-            return this.cache.get(cacheKey);
+            const cached = this.cache.get(cacheKey);
+            return {
+                latitude,
+                longitude,
+                roadName: cached.roadName,
+                fullAddress: cached.fullAddress,
+                snapped: Boolean(cached.roadName)
+            };
         }
 
+        const now = Date.now();
+        if (now - this.lastLookupAt < this.minIntervalMs) {
+            return { latitude, longitude, snapped: false };
+        }
+        this.lastLookupAt = now;
+
         try {
-            // Use Nominatim reverse geocoding to find nearest road
-            const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18`;
-
-            const response = await fetch(url, {
-                headers: {
-                    'User-Agent': 'BusTracker/1.0' // Required by Nominatim
+            const token = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
+            const response = await fetch(
+                `/api/driver/reverse-geocode?lat=${encodeURIComponent(latitude)}&lng=${encodeURIComponent(longitude)}`,
+                {
+                    headers: token ? { Authorization: `Bearer ${token}` } : {}
                 }
-            });
+            );
 
-            const data = await response.json();
+            if (!response.ok) {
+                return { latitude, longitude, snapped: false };
+            }
 
-            if (data && data.lat && data.lon) {
-                const snapped = {
-                    latitude: parseFloat(data.lat),
-                    longitude: parseFloat(data.lon),
-                    roadName: data.display_name || 'Unknown Road',
-                    snapped: true
+            const payload = await response.json();
+            const addressData = payload?.data;
+            const roadName = addressData?.address || addressData?.road || '';
+
+            if (roadName) {
+                const entry = {
+                    roadName,
+                    fullAddress: addressData?.fullAddress || roadName
                 };
+                this.cache.set(cacheKey, entry);
 
-                // Cache result
-                this.cache.set(cacheKey, snapped);
-
-                // Limit cache size
                 if (this.cache.size > this.maxCacheSize) {
                     const firstKey = this.cache.keys().next().value;
                     this.cache.delete(firstKey);
                 }
 
-                return snapped;
+                return {
+                    latitude,
+                    longitude,
+                    roadName: entry.roadName,
+                    fullAddress: entry.fullAddress,
+                    snapped: true
+                };
             }
 
-            // Fallback to original if snapping fails
             return { latitude, longitude, snapped: false };
-
         } catch (error) {
-            console.warn('Map matching failed:', error);
+            console.warn('Address resolution failed:', error);
             return { latitude, longitude, snapped: false };
         }
     }
 
     /**
-     * Batch snap multiple coordinates
+     * Batch resolve multiple coordinates
      */
     async snapPath(coordinates) {
         const promises = coordinates.map(coord =>

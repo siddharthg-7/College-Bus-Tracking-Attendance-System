@@ -44,6 +44,7 @@ class WebSocketService {
         this._appCallbacks = {
             'receive-location': null,
             'eta-update': null,
+            'manifest-update': null,
             'stop-visited': null,
             'notification': null,
             'sos-alert': null,
@@ -335,6 +336,10 @@ class WebSocketService {
 
     onETAUpdate(callback) {
         this._registerAppCallback('eta-update', callback);
+    }
+
+    onManifestUpdate(callback) {
+        this._registerAppCallback('manifest-update', callback);
     }
 
     onStopVisited(callback) {

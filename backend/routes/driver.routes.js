@@ -8,6 +8,7 @@ const router = express.Router();
 const { getInstance } = require('../services/database.service');
 const attendanceLockService = require('../services/attendanceLock.service');
 const notificationService = require('../services/notification.service');
+const googleRoutesEtaService = require('../services/googleRoutesEta.service');
 const { authenticate, authorize } = require('../middleware/auth.middleware');
 
 const db = getInstance();
@@ -16,7 +17,7 @@ const db = getInstance();
  * GET /api/driver/dashboard
  * Get driver dashboard data
  */
-router.get('/dashboard', authenticate, authorize('driver'), (req, res, next) => {
+router.get('/dashboard', authenticate, authorize('driver'), async (req, res, next) => {
     try {
         const driverId = req.user.id;
 
@@ -51,6 +52,18 @@ router.get('/dashboard', authenticate, authorize('driver'), (req, res, next) => 
             [bus.route_id]
         );
 
+        let stopEtas = [];
+        let etaSource = 'dijkstra';
+        if (activeTrip && bus.current_lat && bus.current_lng) {
+            const etaResult = await attendanceLockService.getStopsWithLockStatusWithTraffic(
+                bus.route_id,
+                { lat: bus.current_lat, lng: bus.current_lng },
+                activeTrip.id
+            );
+            stopEtas = etaResult.stopsStatus;
+            etaSource = etaResult.etaSource;
+        }
+
         res.json({
             success: true,
             data: {
@@ -71,7 +84,9 @@ router.get('/dashboard', authenticate, authorize('driver'), (req, res, next) => 
                     } : null
                 },
                 activeTrip,
-                stops
+                stops,
+                stopEtas,
+                etaSource
             }
         });
     } catch (error) {
@@ -346,6 +361,36 @@ router.get('/manifest', authenticate, authorize('driver'), (req, res, next) => {
         res.json({
             success: true,
             data: manifest
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+/**
+ * GET /api/driver/reverse-geocode
+ * Resolve readable street/area address from driver GPS coordinates
+ */
+router.get('/reverse-geocode', authenticate, authorize('driver'), async (req, res, next) => {
+    try {
+        const lat = parseFloat(req.query.lat);
+        const lng = parseFloat(req.query.lng);
+
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Valid lat and lng query parameters are required'
+            });
+        }
+
+        const result = await googleRoutesEtaService.reverseGeocode(lat, lng);
+        res.json({
+            success: true,
+            data: result || {
+                address: `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+                road: '',
+                area: ''
+            }
         });
     } catch (error) {
         next(error);
