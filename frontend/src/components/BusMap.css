@@ -111,6 +111,61 @@
     z-index: 1000 !important;
 }
 
+/* Google Maps AdvancedMarkerElement anchors at bottom-center; shift down 50% to center on road */
+.gmaps-bus-anchor,
+.gmaps-admin-bus-anchor,
+.gmaps-user-anchor {
+    transform: translateY(50%);
+}
+
+/* ========================================
+   STUDENT / USER CURRENT LOCATION DOT
+   ======================================== */
+.user-location-marker {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+}
+
+.user-location-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #2563eb;
+    border: 3px solid #ffffff;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.6);
+    position: relative;
+    z-index: 2;
+}
+
+.user-location-pulse {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(37, 99, 235, 0.28);
+    transform: translate(-50%, -50%);
+    animation: userLocationPulse 2.2s ease-out infinite;
+}
+
+@keyframes userLocationPulse {
+    0% {
+        transform: translate(-50%, -50%) scale(0.7);
+        opacity: 0.85;
+    }
+    100% {
+        transform: translate(-50%, -50%) scale(1.9);
+        opacity: 0;
+    }
+}
+
 .bus-marker-inner {
     position: relative;
     width: 60px;
@@ -195,6 +250,28 @@
 .leaflet-popup-tip {
     background: var(--card) !important;
     border: 1px solid var(--border) !important;
+}
+
+/* Google Maps InfoWindow theming */
+.gm-style .gm-style-iw-c {
+    background: var(--card) !important;
+    color: var(--text) !important;
+    border-radius: var(--radius-md) !important;
+    box-shadow: var(--shadow-lg) !important;
+    border: 1px solid var(--border) !important;
+    padding: 0 !important;
+}
+
+.gm-style .gm-style-iw-d {
+    overflow: auto !important;
+}
+
+.gm-style .gm-style-iw-tc::after {
+    background: var(--card) !important;
+}
+
+.gm-style .gm-ui-hover-effect > span {
+    background-color: var(--text-secondary) !important;
 }
 
 /* ========================================

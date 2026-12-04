@@ -13,6 +13,58 @@ const { authenticate, authorize } = require('../middleware/auth.middleware');
 const db = getInstance();
 
 /**
+ * Recompute route manifest + live traffic-aware ETAs and broadcast to driver & students.
+ */
+async function syncAndBroadcastRouteState(routeId, targetStopId = null) {
+    const bus = db.queryOne(
+        `SELECT b.*, t.id as trip_id
+         FROM buses b
+         INNER JOIN trips t ON b.id = t.bus_id AND t.status = 'active'
+         WHERE b.route_id = ? AND b.status = 'active'
+         ORDER BY t.started_at DESC LIMIT 1`,
+        [routeId]
+    );
+
+    const manifest = attendanceLockService.getStudentCountsPerStop(routeId);
+
+    let stopEtaInfo = null;
+    let etaSource = 'dijkstra';
+
+    if (bus && bus.current_lat && bus.current_lng) {
+        const etaResult = await attendanceLockService.updateAttendanceLocksWithTraffic(
+            bus.trip_id,
+            routeId,
+            { lat: bus.current_lat, lng: bus.current_lng }
+        );
+        etaSource = etaResult.etaSource;
+
+        if (targetStopId !== null) {
+            stopEtaInfo = etaResult.stopsStatus.find((s) => s.stopId === Number(targetStopId)) || null;
+        }
+
+        if (notificationService.socketIO) {
+            notificationService.socketIO.emit('eta-update', {
+                busId: bus.id,
+                routeId,
+                etaSource,
+                stops: etaResult.stopsStatus,
+                updatedAt: new Date().toISOString()
+            });
+        }
+    }
+
+    if (notificationService.socketIO) {
+        notificationService.socketIO.emit('manifest-update', {
+            routeId,
+            busId: bus?.id || null,
+            manifest
+        });
+    }
+
+    return { bus, stopEtaInfo, etaSource };
+}
+
+/**
  * GET /api/student/dashboard
  * Get student dashboard data
  */
@@ -123,7 +175,7 @@ router.get('/routes/:id/stops', authenticate, authorize('student'), (req, res, n
  * POST /api/student/select-stop
  * Select or change route/stop
  */
-router.post('/select-stop', authenticate, authorize('student'), (req, res, next) => {
+router.post('/select-stop', authenticate, authorize('student'), async (req, res, next) => {
     try {
         const studentId = req.user.id;
         const { stopId } = req.body;
@@ -144,27 +196,47 @@ router.post('/select-stop', authenticate, authorize('student'), (req, res, next)
             });
         }
 
-        // Upsert selection
-        // Check if exists first (SQLite replace/upsert syntax can vary, safe to check)
         const existing = db.queryOne('SELECT * FROM student_stops WHERE student_id = ?', [studentId]);
+        const oldStop = existing
+            ? db.queryOne('SELECT route_id FROM stops WHERE id = ?', [existing.stop_id])
+            : null;
 
         if (existing) {
-            // Update
             db.execute(
                 'UPDATE student_stops SET stop_id = ? WHERE student_id = ?',
                 [stopId, studentId]
             );
         } else {
-            // Insert
             db.execute(
                 'INSERT INTO student_stops (student_id, stop_id) VALUES (?, ?)',
                 [studentId, stopId]
             );
         }
 
+        // Keep today's unlocked attendance row aligned with the new stop
+        const today = new Date().toISOString().split('T')[0];
+        db.execute(
+            `UPDATE attendance SET stop_id = ? WHERE student_id = ? AND date = ? AND is_locked = 0`,
+            [stopId, studentId, today]
+        );
+
+        // Refresh & broadcast manifest + live traffic ETA for both student and driver
+        if (oldStop && oldStop.route_id !== stop.route_id) {
+            await syncAndBroadcastRouteState(oldStop.route_id);
+        }
+        const { stopEtaInfo, etaSource } = await syncAndBroadcastRouteState(stop.route_id, stop.id);
+
         res.json({
             success: true,
-            message: 'Route and stop selection saved'
+            message: 'Route and stop selection saved',
+            data: {
+                stopId: stop.id,
+                routeId: stop.route_id,
+                eta: stopEtaInfo?.eta ?? null,
+                trafficDelayMin: stopEtaInfo?.trafficDelayMin ?? 0,
+                isLocked: stopEtaInfo?.isLocked ?? false,
+                etaSource
+            }
         });
     } catch (error) {
         next(error);
@@ -175,7 +247,7 @@ router.post('/select-stop', authenticate, authorize('student'), (req, res, next)
  * GET /api/student/bus-location
  * Get current bus location and ETA
  */
-router.get('/bus-location', authenticate, authorize('student'), (req, res, next) => {
+router.get('/bus-location', authenticate, authorize('student'), async (req, res, next) => {
     try {
         const studentId = req.user.id;
 
@@ -214,12 +286,13 @@ router.get('/bus-location', authenticate, authorize('student'), (req, res, next)
             });
         }
 
-        // Calculate ETA
-        const eta = attendanceLockService.calculateETA(
+        // Calculate traffic-aware ETA + lock status (matches driver & student WebSocket eta-update)
+        const { stopsStatus, etaSource } = await attendanceLockService.getStopsWithLockStatusWithTraffic(
             studentStop.route_id,
             { lat: bus.current_lat, lng: bus.current_lng },
-            studentStop.stop_id
+            bus.trip_id
         );
+        const myStopEta = stopsStatus.find((s) => s.stopId === studentStop.stop_id);
 
         res.json({
             success: true,
@@ -229,7 +302,10 @@ router.get('/bus-location', authenticate, authorize('student'), (req, res, next)
                     latitude: bus.current_lat,
                     longitude: bus.current_lng
                 },
-                eta: eta === Infinity ? null : eta,
+                eta: myStopEta?.eta ?? null,
+                trafficDelayMin: myStopEta?.trafficDelayMin ?? 0,
+                isLocked: myStopEta?.isLocked ?? false,
+                etaSource,
                 busNumber: bus.bus_number
             }
         });
@@ -242,7 +318,7 @@ router.get('/bus-location', authenticate, authorize('student'), (req, res, next)
  * POST /api/student/attendance
  * Confirm attendance
  */
-router.post('/attendance', authenticate, authorize('student'), (req, res, next) => {
+router.post('/attendance', authenticate, authorize('student'), async (req, res, next) => {
     try {
         const studentId = req.user.id;
         const { status } = req.body; // 'present' or 'absent'
@@ -254,9 +330,12 @@ router.post('/attendance', authenticate, authorize('student'), (req, res, next) 
             });
         }
 
-        // Get student's stop
+        // Get student's stop and route
         const studentStop = db.queryOne(
-            `SELECT stop_id FROM student_stops WHERE student_id = ?`,
+            `SELECT ss.stop_id, s.route_id
+             FROM student_stops ss
+             JOIN stops s ON ss.stop_id = s.id
+             WHERE ss.student_id = ?`,
             [studentId]
         );
 
@@ -271,36 +350,34 @@ router.post('/attendance', authenticate, authorize('student'), (req, res, next) 
         const trip = db.queryOne(
             `SELECT t.id FROM trips t
              JOIN buses b ON t.bus_id = b.id
-             JOIN stops s ON b.route_id = s.route_id
-             WHERE s.id = ? AND t.status = 'active'`,
-            [studentStop.stop_id]
+             WHERE b.route_id = ? AND t.status = 'active'`,
+            [studentStop.route_id]
         );
 
-        if (status === 'present') {
-            const result = attendanceLockService.confirmAttendance(
-                studentId,
-                studentStop.stop_id,
-                trip ? trip.id : null
-            );
+        const result = attendanceLockService.confirmAttendance(
+            studentId,
+            studentStop.stop_id,
+            trip ? trip.id : null,
+            status
+        );
 
-            return res.json({
-                success: result.success,
-                message: result.message
-            });
-        } else {
-            // Mark as absent
-            const today = new Date().toISOString().split('T')[0];
-            db.execute(
-                `INSERT OR REPLACE INTO attendance (student_id, stop_id, date, status)
-                 VALUES (?, ?, ?, 'absent')`,
-                [studentId, studentStop.stop_id, today]
-            );
+        // Immediately sync & broadcast updated manifest + traffic ETA to driver and student
+        const { stopEtaInfo, etaSource } = await syncAndBroadcastRouteState(
+            studentStop.route_id,
+            studentStop.stop_id
+        );
 
-            return res.json({
-                success: true,
-                message: 'Marked as absent'
-            });
-        }
+        return res.json({
+            success: result.success,
+            message: result.message,
+            data: {
+                status,
+                eta: stopEtaInfo?.eta ?? null,
+                trafficDelayMin: stopEtaInfo?.trafficDelayMin ?? 0,
+                isLocked: stopEtaInfo?.isLocked ?? !result.success,
+                etaSource
+            }
+        });
     } catch (error) {
         next(error);
     }

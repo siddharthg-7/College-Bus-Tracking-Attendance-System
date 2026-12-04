@@ -38,8 +38,13 @@ function DriverDashboard() {
     const [manifest, setManifest] = useState([]);
     const [loading, setLoading] = useState(true);
     const [tripActive, setTripActive] = useState(false);
+    const tripActiveRef = useRef(false);
+    const busIdRef = useRef(null);
+    const routeIdRef = useRef(null);
     const [endingTrip, setEndingTrip] = useState(false);
     const [currentLocation, setCurrentLocation] = useState(null);
+    const [stopEtas, setStopEtas] = useState({});
+    const [etaSource, setEtaSource] = useState('dijkstra');
     const [delayMinutes, setDelayMinutes] = useState(0);
     const [breakdownMessage, setBreakdownMessage] = useState('');
     const [gpsError, setGpsError] = useState(null);
@@ -57,8 +62,10 @@ function DriverDashboard() {
 
     // GPS quality indicators
     const [gpsQuality, setGpsQuality] = useState('unknown');
+    const [gpsAccuracy, setGpsAccuracy] = useState(null);
     const [satellitesUsed, setSatellitesUsed] = useState([]);
     const [roadName, setRoadName] = useState('');
+    const connectionTimerRef = useRef(null);
 
     // Screen Wake Lock
     const wakeLockRef = useRef(null);
@@ -85,6 +92,10 @@ function DriverDashboard() {
     const [showSosDialog, setShowSosDialog] = useState(false);
 
     useEffect(() => {
+        tripActiveRef.current = tripActive;
+    }, [tripActive]);
+
+    useEffect(() => {
         // Initialize professional GPS tracking system
         initializeProfessionalGPS();
 
@@ -102,6 +113,10 @@ function DriverDashboard() {
         return () => {
             stopLocationTracking();
             releaseWakeLock();
+            if (connectionTimerRef.current) {
+                clearInterval(connectionTimerRef.current);
+                connectionTimerRef.current = null;
+            }
             websocketService.disconnect();
 
             // Cleanup professional GPS system
@@ -152,12 +167,33 @@ function DriverDashboard() {
     const fetchDashboardData = async () => {
         try {
             const response = await axios.get('/api/driver/dashboard');
-            setDashboardData(response.data.data);
-            setTripActive(!!response.data.data.activeTrip);
+            const data = response.data.data;
+            setDashboardData(data);
 
-            if (response.data.data.activeTrip) {
-                // If trip is already active from backend, ensure we start tracking
-                startLocationTracking();
+            const isTripActive = !!data.activeTrip;
+            setTripActive(isTripActive);
+            tripActiveRef.current = isTripActive;
+            busIdRef.current = data.bus?.id || null;
+            routeIdRef.current = data.bus?.routeId || null;
+
+            if (isTripActive && data.bus?.currentLocation) {
+                setCurrentLocation((prev) => prev || data.bus.currentLocation);
+            }
+
+            if (Array.isArray(data.stopEtas) && data.stopEtas.length > 0) {
+                const etaMap = {};
+                data.stopEtas.forEach((s) => {
+                    etaMap[s.stopId] = s;
+                });
+                setStopEtas(etaMap);
+                setEtaSource(data.etaSource || 'dijkstra');
+            }
+
+            // Start GPS immediately on login so driver sees live accuracy & street address
+            // (broadcasting to students only occurs while tripActive is true)
+            startLocationTracking();
+
+            if (isTripActive) {
                 fetchManifest();
             }
 
@@ -241,8 +277,31 @@ function DriverDashboard() {
             updateConnectionState();
         });
 
-        // Update connection state every 5 seconds
-        setInterval(updateConnectionState, 5000);
+        // Listen for unified traffic-aware stop ETAs (exact same source as Student Dashboard)
+        websocketService.onETAUpdate((data) => {
+            if (!data || !Array.isArray(data.stops)) return;
+            if (busIdRef.current !== null && data.busId !== busIdRef.current) return;
+
+            const nextMap = {};
+            data.stops.forEach((s) => {
+                nextMap[s.stopId] = s;
+            });
+            setStopEtas(nextMap);
+            setEtaSource(data.etaSource || 'dijkstra');
+        });
+
+        // Listen for live student attendance / stop-change updates
+        websocketService.onManifestUpdate((data) => {
+            if (!data || !Array.isArray(data.manifest)) return;
+            if (routeIdRef.current !== null && data.routeId !== routeIdRef.current) return;
+            setManifest(data.manifest);
+        });
+
+        // Update connection state every 5 seconds (clean single timer)
+        if (connectionTimerRef.current) {
+            clearInterval(connectionTimerRef.current);
+        }
+        connectionTimerRef.current = setInterval(updateConnectionState, 5000);
     };
 
     // Batching and Offline Buffering
@@ -358,6 +417,9 @@ function DriverDashboard() {
             setGpsError('Geolocation not supported');
             return;
         }
+        if (watchIdRef.current !== null) {
+            return;
+        }
 
         requestWakeLock();
 
@@ -369,54 +431,66 @@ function DriverDashboard() {
                 if (timestamp - lastCollectionTimeRef.current < COLLECTION_INTERVAL) return;
                 lastCollectionTimeRef.current = timestamp;
 
-                const speedKmh = (position.coords.speed || 0) * 3.6;
-                const isVerySlow = speedKmh < ADAPTIVE_THRESHOLD_KMH;
+                // Always update GNSS quality & accuracy indicators from real browser accuracy
+                if (Number.isFinite(accuracy)) {
+                    setGpsAccuracy(accuracy);
+                    if (gnssManagerRef.current) {
+                        setGpsQuality(gnssManagerRef.current.assessQuality(accuracy));
+                        setSatellitesUsed(gnssManagerRef.current.estimateGNSSUsed(accuracy));
+                    }
+                }
+
                 const newPosition = { latitude, longitude, timestamp, accuracy };
 
                 const timeDelta = lastUpdateTimeRef.current ? (timestamp - lastUpdateTimeRef.current) / 1000 : 1;
                 if (lastPositionRef.current && !isValidGPSUpdate(newPosition, lastPositionRef.current, 30, timeDelta)) return;
 
+                let speedMs = position.coords.speed;
                 if (lastPositionRef.current) {
                     const velocity = calculateVelocityVector(lastPositionRef.current, newPosition);
-                    setCurrentSpeed(velocity.speed);
-                    setIsStationary(velocity.speed < STATIONARY_THRESHOLD);
+                    if (!Number.isFinite(speedMs) || speedMs === null) {
+                        speedMs = velocity.speed;
+                    }
+                    setCurrentSpeed(speedMs);
+                    setIsStationary(speedMs < STATIONARY_THRESHOLD);
                 }
+                const speedKmh = (speedMs || 0) * 3.6;
 
-                if (isVerySlow && isStationary && (timestamp - lastUpdateTimeRef.current < STATIONARY_POLLING_RATE)) {
-                    lastPositionRef.current = newPosition;
-                    return;
-                }
-
-                let processed = newPosition;
+                let processed = { ...newPosition };
                 if (kalmanFilterRef.current) {
                     const filtered = kalmanFilterRef.current.filterWithIMU(latitude, longitude, timestamp);
-                    processed = { ...processed, ...filtered };
+                    processed = { ...processed, ...filtered, accuracy };
                 }
 
                 try {
-                    const snapped = await mapMatcherRef.current.snapToRoad(processed.latitude, processed.longitude);
-                    if (snapped.snapped) {
-                        processed = { ...processed, ...snapped };
-                        setRoadName(snapped.roadName || '');
+                    if (mapMatcherRef.current) {
+                        const resolved = await mapMatcherRef.current.snapToRoad(processed.latitude, processed.longitude);
+                        if (resolved.roadName) {
+                            setRoadName(resolved.roadName);
+                        }
                     }
-                } catch (e) { /* fallback */ }
+                } catch {
+                    // Address lookup is best-effort; keep raw GPS coordinates
+                }
 
                 setCurrentLocation(processed);
 
-                // Send location immediately for real-time visibility
-                websocketService.sendLocationBatch([{
-                    latitude: processed.latitude,
-                    longitude: processed.longitude,
-                    timestamp: timestamp,
-                    speed: speedKmh
-                }]);
+                // Only broadcast to backend/students while a trip is active
+                if (tripActiveRef.current) {
+                    websocketService.sendLocationBatch([{
+                        latitude: processed.latitude,
+                        longitude: processed.longitude,
+                        timestamp,
+                        speed: speedKmh
+                    }]);
 
-                locationBufferRef.current.push({
-                    latitude: processed.latitude,
-                    longitude: processed.longitude,
-                    timestamp,
-                    speed: speedKmh
-                });
+                    locationBufferRef.current.push({
+                        latitude: processed.latitude,
+                        longitude: processed.longitude,
+                        timestamp,
+                        speed: speedKmh
+                    });
+                }
 
                 lastPositionRef.current = newPosition;
                 lastUpdateTimeRef.current = timestamp;
@@ -424,7 +498,7 @@ function DriverDashboard() {
             handleGpsError,
             {
                 enableHighAccuracy: true,
-                timeout: 10000,
+                timeout: 15000,
                 maximumAge: 0
             }
         );
@@ -450,6 +524,7 @@ function DriverDashboard() {
                 // Connect WebSocket to start sharing location
                 connectWebSocket();
 
+                tripActiveRef.current = true;
                 setTripActive(true);
                 startLocationTracking();
                 fetchManifest();
@@ -497,7 +572,9 @@ function DriverDashboard() {
 
             if (response.data.success) {
                 console.log('✅ Trip ended successfully!');
+                tripActiveRef.current = false;
                 setTripActive(false);
+                setStopEtas({});
                 stopLocationTracking();
                 setCurrentLocation(null);
                 setGpsError(null);
@@ -686,10 +763,10 @@ function DriverDashboard() {
                         )}
 
                         {/* GPS Quality (Multi-GNSS) */}
-                        {tripActive && gpsQuality !== 'unknown' && (
-                            <div className="status-indicator" title={`GPS Quality: ${gpsQuality}\nSatellites: ${satellitesUsed.join(', ')}`}>
+                        {gpsQuality !== 'unknown' && (
+                            <div className="status-indicator" title={`GPS Quality: ${gpsQuality}${gpsAccuracy !== null ? ` (±${Math.round(gpsAccuracy)}m)` : ''}\nConstellations: ${satellitesUsed.join(', ')}`}>
                                 <span className="status-text">
-                                    <FaSatellite /> {satellitesUsed.length > 0 ? satellitesUsed.length : '?'} sats
+                                    <FaSatellite /> {gpsAccuracy !== null ? `±${Math.round(gpsAccuracy)}m` : `${satellitesUsed.length} GNSS`}
                                 </span>
                                 <span className={`badge ${gpsQuality === 'excellent' ? 'badge-success' :
                                     gpsQuality === 'good' ? 'badge-info' :
@@ -701,9 +778,9 @@ function DriverDashboard() {
                             </div>
                         )}
 
-                        {/* Current Road (Map Matching) */}
-                        {tripActive && roadName && (
-                            <div className="status-indicator" title="Current Road (Map Matched)">
+                        {/* Current Road (Address) */}
+                        {roadName && (
+                            <div className="status-indicator" title={roadName}>
                                 <span className="status-text">
                                     <FaMap /> {roadName.split(',')[0]}
                                 </span>
@@ -806,15 +883,27 @@ function DriverDashboard() {
                             <h3 className="info-label">Current Location</h3>
                             <p className="info-value">
                                 {currentLocation ? (
-                                    <span className="text-success">Tracking</span>
+                                    <span className="text-success">
+                                        {tripActive ? 'Sharing Live' : 'GPS Ready'}
+                                    </span>
                                 ) : (
-                                    <span className="text-muted">Not Started</span>
+                                    <span className="text-muted">{gpsError ? 'GPS Error' : 'Acquiring GPS...'}</span>
                                 )}
                             </p>
                             {currentLocation && (
-                                <p className="info-meta">
-                                    {currentLocation.latitude.toFixed(4)}, {currentLocation.longitude.toFixed(4)}
-                                </p>
+                                <>
+                                    <p className="info-meta">
+                                        {roadName || `${currentLocation.latitude.toFixed(4)}, ${currentLocation.longitude.toFixed(4)}`}
+                                    </p>
+                                    <p className="info-meta" style={{ fontSize: '0.75rem', marginTop: '2px' }}>
+                                        {currentLocation.latitude.toFixed(5)}, {currentLocation.longitude.toFixed(5)}
+                                        {gpsAccuracy !== null && (
+                                            <span style={{ marginLeft: '6px', color: gpsAccuracy > 100 ? '#f59e0b' : '#10b981' }}>
+                                                (±{Math.round(gpsAccuracy)}m{gpsAccuracy > 100 ? ' coarse/Wi-Fi' : ''})
+                                            </span>
+                                        )}
+                                    </p>
+                                </>
                             )}
                         </div>
                     </div>
@@ -883,31 +972,50 @@ function DriverDashboard() {
                 {/* Student Manifest */}
                 {tripActive && (
                     <div className="manifest-section card">
-                        <h2 className="section-title">Student Manifest</h2>
-                        <p className="section-description">Expected student count at each stop</p>
+                        <h2 className="section-title">Student Manifest &amp; Live Stop ETAs</h2>
+                        <p className="section-description">
+                            Expected student count and shared {etaSource === 'google_traffic' ? 'Google Traffic' : 'route'} ETA at each stop
+                        </p>
                         <div className="manifest-table">
                             <div className="table-header">
                                 <div className="table-cell">Stop</div>
                                 <div className="table-cell">Present</div>
                                 <div className="table-cell">Absent</div>
                                 <div className="table-cell">Total</div>
+                                <div className="table-cell">Live ETA</div>
                             </div>
-                            {manifest.map((stop) => (
-                                <div key={stop.stop_id} className="table-row">
-                                    <div className="table-cell">
-                                        <strong>{stop.stop_name}</strong>
+                            {manifest.map((stop) => {
+                                const etaInfo = stopEtas[stop.stop_id];
+                                const etaValue = etaInfo?.eta;
+                                return (
+                                    <div key={stop.stop_id} className="table-row">
+                                        <div className="table-cell">
+                                            <strong>{stop.stop_name}</strong>
+                                        </div>
+                                        <div className="table-cell">
+                                            <span className="badge badge-success">{stop.present_count}</span>
+                                        </div>
+                                        <div className="table-cell">
+                                            <span className="badge badge-error">{stop.absent_count}</span>
+                                        </div>
+                                        <div className="table-cell">
+                                            <strong>{stop.total_students}</strong>
+                                        </div>
+                                        <div className="table-cell">
+                                            {etaInfo?.visited ? (
+                                                <span className="badge badge-success">Visited</span>
+                                            ) : etaValue !== null && etaValue !== undefined ? (
+                                                <span className={`badge ${etaInfo.isLocked ? 'badge-warning' : 'badge-info'}`}>
+                                                    {etaValue} min
+                                                    {etaInfo.trafficDelayMin > 0 ? ` (+${etaInfo.trafficDelayMin}m traffic)` : ''}
+                                                </span>
+                                            ) : (
+                                                <span className="text-muted">--</span>
+                                            )}
+                                        </div>
                                     </div>
-                                    <div className="table-cell">
-                                        <span className="badge badge-success">{stop.present_count}</span>
-                                    </div>
-                                    <div className="table-cell">
-                                        <span className="badge badge-error">{stop.absent_count}</span>
-                                    </div>
-                                    <div className="table-cell">
-                                        <strong>{stop.total_students}</strong>
-                                    </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     </div>
                 )}
@@ -952,12 +1060,13 @@ function DriverDashboard() {
                     </div>
                 )}
 
-                {/* Map */}
+                {/* Map (Live Google Traffic layer shown exclusively to the Driver) */}
                 <div className="map-section card">
-                    <h2 className="section-title">Route Map</h2>
+                    <h2 className="section-title">Route Map &amp; Live Traffic</h2>
                     <BusMap
                         stops={stops}
                         busLocation={currentLocation}
+                        showTraffic={true}
                         height="500px"
                     />
                 </div>
