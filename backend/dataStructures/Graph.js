@@ -150,10 +150,19 @@ class Graph {
         // Calculate shortest path from nearest stop to target
         const { distance: pathDistance } = this.dijkstra(nearestStopId, targetStopId);
 
-        if (pathDistance === Infinity) return Infinity;
-
-        // Total distance in km
-        const totalDistance = distanceToNearestStop + pathDistance;
+        let totalDistance;
+        if (pathDistance === Infinity) {
+            const targetStop = this.getStop(targetStopId);
+            if (!targetStop) return Infinity;
+            totalDistance = this.haversineDistance(
+                currentLocation.lat,
+                currentLocation.lng,
+                targetStop.latitude,
+                targetStop.longitude
+            );
+        } else {
+            totalDistance = distanceToNearestStop + pathDistance;
+        }
 
         // ETA in minutes
         const etaMinutes = (totalDistance / avgSpeed) * 60;

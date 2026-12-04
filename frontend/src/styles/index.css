@@ -36,7 +36,8 @@
   }
 
   body {
-    @apply bg-background text-foreground transition-colors duration-300;
+    @apply bg-background text-foreground transition-colors duration-150;
+    font-variant-numeric: tabular-nums;
   }
 
   /* Core Design Tokens - Essential for Dashboards and Alignment */

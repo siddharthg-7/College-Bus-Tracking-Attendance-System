@@ -100,6 +100,15 @@ const db = getInstance();
 const activeConnections = new Map(); // socketId -> { userId, role, busId }
 
 /**
+ * Emit an event only to authenticated sockets
+ */
+function emitToAuthenticated(event, payload) {
+    for (const sid of activeConnections.keys()) {
+        io.to(sid).emit(event, payload);
+    }
+}
+
+/**
  * Socket.IO Connection Handler
  */
 io.on('connection', (socket) => {
@@ -181,6 +190,21 @@ io.on('connection', (socket) => {
                 [bus.trip_id, latitude, longitude, speed || 0]
             );
 
+            // Check automatic stop visit geofencing
+            const newlyVisited = stopVerificationService.checkStopVisits(
+                bus.trip_id,
+                bus.route_id,
+                latitude,
+                longitude
+            );
+            if (newlyVisited.length > 0) {
+                emitToAuthenticated('stops-visited', {
+                    busId: bus.id,
+                    routeId: bus.route_id,
+                    stops: newlyVisited
+                });
+            }
+
             // Broadcast updates using shared traffic-aware ETA source
             const { stopsStatus, etaSource } = await attendanceLockService.updateAttendanceLocksWithTraffic(
                 bus.trip_id,
@@ -199,8 +223,8 @@ io.on('connection', (socket) => {
             // Store in Redis Cache for instant load
             cacheService.setBusLocation(bus.id, payload);
             
-            io.emit('receive-location', payload);
-            io.emit('eta-update', {
+            emitToAuthenticated('receive-location', payload);
+            emitToAuthenticated('eta-update', {
                 busId: bus.id,
                 routeId: bus.route_id,
                 etaSource,
@@ -217,18 +241,20 @@ io.on('connection', (socket) => {
      * Join a specific room (for targeted broadcasts)
      */
     socket.on('join-room', (data) => {
-        const { room } = data;
+        if (!activeConnections.get(socket.id)) return;
+        const { room } = data || {};
+        if (!room || typeof room !== 'string') return;
         socket.join(room);
-        console.log(`Socket ${socket.id} joined room: ${room}`);
     });
 
     /**
      * Leave a room
      */
     socket.on('leave-room', (data) => {
-        const { room } = data;
+        if (!activeConnections.get(socket.id)) return;
+        const { room } = data || {};
+        if (!room || typeof room !== 'string') return;
         socket.leave(room);
-        console.log(`Socket ${socket.id} left room: ${room}`);
     });
 
     /**
@@ -277,6 +303,21 @@ io.on('connection', (socket) => {
                 [latest.latitude, latest.longitude, new Date(latest.timestamp).toISOString(), bus.id]
             );
 
+            // Check automatic stop visit geofencing for latest point
+            const newlyVisited = stopVerificationService.checkStopVisits(
+                bus.trip_id,
+                bus.route_id,
+                latest.latitude,
+                latest.longitude
+            );
+            if (newlyVisited.length > 0) {
+                emitToAuthenticated('stops-visited', {
+                    busId: bus.id,
+                    routeId: bus.route_id,
+                    stops: newlyVisited
+                });
+            }
+
             // Broadcast the latest state for live tracking using shared traffic-aware ETA
             const { stopsStatus, etaSource } = await attendanceLockService.updateAttendanceLocksWithTraffic(
                 bus.trip_id,
@@ -295,8 +336,8 @@ io.on('connection', (socket) => {
             // Store in Redis Cache
             cacheService.setBusLocation(bus.id, payload);
             
-            io.emit('receive-location', payload);
-            io.emit('eta-update', {
+            emitToAuthenticated('receive-location', payload);
+            emitToAuthenticated('eta-update', {
                 busId: bus.id,
                 routeId: bus.route_id,
                 etaSource,
@@ -326,7 +367,7 @@ io.on('connection', (socket) => {
 
             // Get driver info
             const driver = db.queryOne(
-                `SELECT u.id, u.name, b.bus_number, b.route_id, r.name as route_name
+                `SELECT u.id, u.full_name as name, b.bus_number, b.route_id, r.name as route_name
                  FROM users u
                  JOIN buses b ON b.driver_id = u.id
                  JOIN routes r ON r.id = b.route_id
@@ -350,8 +391,8 @@ io.on('connection', (socket) => {
                 timestamp: new Date(timestamp).toISOString()
             };
 
-            // Broadcast SOS to ALL users (students, drivers, admins)
-            io.emit('sos-alert', sosData);
+            // Broadcast SOS to authenticated users (students, drivers, admins)
+            emitToAuthenticated('sos-alert', sosData);
 
             // Send notifications to all students on this route
             const students = db.queryAll(
@@ -366,9 +407,9 @@ io.on('connection', (socket) => {
             students.forEach(student => {
                 notificationService.createNotification(
                     student.id,
-                    '🚨 EMERGENCY ALERT',
-                    `Driver ${driver.name} (${driver.bus_number}) has sent an emergency SOS: ${sosData.message}`,
-                    'emergency'
+                    'general',
+                    'EMERGENCY ALERT',
+                    `Driver ${driver.name} (${driver.bus_number}) has sent an emergency SOS: ${sosData.message}`
                 );
             });
 
@@ -380,9 +421,9 @@ io.on('connection', (socket) => {
             admins.forEach(admin => {
                 notificationService.createNotification(
                     admin.id,
-                    '🚨 DRIVER EMERGENCY SOS',
-                    `Driver ${driver.name} (${driver.bus_number}, ${driver.route_name}) sent SOS: ${sosData.message}. Location: ${location.latitude}, ${location.longitude}`,
-                    'emergency'
+                    'general',
+                    'DRIVER EMERGENCY SOS',
+                    `Driver ${driver.name} (${driver.bus_number}, ${driver.route_name}) sent SOS: ${sosData.message}. Location: ${location.latitude}, ${location.longitude}`
                 );
             });
 
@@ -406,7 +447,7 @@ io.on('connection', (socket) => {
             console.log(`🔌 Client disconnected: ${socket.id}`);
         }
 
-        io.emit('user-disconnected', socket.id);
+        emitToAuthenticated('user-disconnected', socket.id);
     });
 });
 

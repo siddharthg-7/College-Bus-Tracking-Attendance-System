@@ -50,6 +50,20 @@ function AdminMapLeaflet({ buses = [], height = '500px' }) {
         if (!mapInstanceRef.current) return;
         const map = mapInstanceRef.current;
 
+        const incomingIds = new Set(
+            buses.filter((b) => b.current_lat && b.current_lng).map((b) => b.id)
+        );
+        busMarkersRef.current.forEach((marker, id) => {
+            if (!incomingIds.has(id)) {
+                if (animationsRef.current.has(id)) {
+                    cancelAnimationFrame(animationsRef.current.get(id));
+                    animationsRef.current.delete(id);
+                }
+                marker.remove();
+                busMarkersRef.current.delete(id);
+            }
+        });
+
         buses.forEach((bus) => {
             if (!bus.current_lat || !bus.current_lng) return;
 
@@ -95,8 +109,10 @@ function AdminMapLeaflet({ buses = [], height = '500px' }) {
                 const busIcon = L.divIcon({
                     className: 'custom-bus-marker',
                     html: `
-                        <div class="bus-marker-inner" style="background: ${getBusColor(bus.status)}; border: 2px solid white; box-shadow: 0 0 10px rgba(0,0,0,0.3); border-radius: 50%;">
-                            <div class="bus-icon" style="transition: transform 0.5s ease;">🚌</div>
+                        <div class="bus-marker-inner" style="background: ${getBusColor(bus.status)}; border: 2px solid white; box-shadow: 0 2px 8px rgba(15,23,42,0.28); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                            <div class="bus-icon" style="display:flex;align-items:center;justify-content:center;color:#ffffff;transition: transform 0.3s ease;">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
+                            </div>
                         </div>
                     `,
                     iconSize: [45, 45],
@@ -119,7 +135,7 @@ function AdminMapLeaflet({ buses = [], height = '500px' }) {
     }, [buses]);
 
     return (
-        <div className="admin-map-container" style={{ marginBottom: '2rem' }}>
+        <div className="admin-map-container">
             <div
                 ref={mapRef}
                 className="admin-map"

@@ -244,6 +244,15 @@ class WebSocketService {
             this.socket = null;
         }
 
+        if (this._appCallbacks instanceof Map) {
+            this._appCallbacks.clear();
+        } else {
+            this._appCallbacks = {};
+        }
+        this.onConnectCallbacks = [];
+        this.onDisconnectCallbacks = [];
+        this.onReconnectCallbacks = [];
+
         console.log('🔌 Manually disconnected');
     }
 
@@ -361,14 +370,23 @@ class WebSocketService {
     // Connection state callbacks
     onConnect(callback) {
         this.onConnectCallbacks.push(callback);
+        return () => {
+            this.onConnectCallbacks = this.onConnectCallbacks.filter((cb) => cb !== callback);
+        };
     }
 
     onDisconnect(callback) {
         this.onDisconnectCallbacks.push(callback);
+        return () => {
+            this.onDisconnectCallbacks = this.onDisconnectCallbacks.filter((cb) => cb !== callback);
+        };
     }
 
     onReconnect(callback) {
         this.onReconnectCallbacks.push(callback);
+        return () => {
+            this.onReconnectCallbacks = this.onReconnectCallbacks.filter((cb) => cb !== callback);
+        };
     }
 
     // Room management

@@ -8,12 +8,13 @@ const express = require('express');
 const router = express.Router();
 const path = require('path');
 const { execSync } = require('child_process');
+const { authenticate, authorize } = require('../middleware/auth.middleware');
 
 /**
  * POST /api/setup/init-db
  * Initialize database schema
  */
-router.post('/init-db', async (req, res, next) => {
+router.post('/init-db', authenticate, authorize('admin'), async (req, res, next) => {
     try {
         const initScript = path.join(__dirname, '../scripts/initDatabase.js');
         execSync(`node "${initScript}"`, { stdio: 'inherit' });
@@ -31,7 +32,7 @@ router.post('/init-db', async (req, res, next) => {
  * POST /api/setup/seed-db
  * Seed database with demo data
  */
-router.post('/seed-db', async (req, res, next) => {
+router.post('/seed-db', authenticate, authorize('admin'), async (req, res, next) => {
     try {
         const seedScript = path.join(__dirname, '../scripts/seedData.js');
         execSync(`node "${seedScript}"`, { stdio: 'inherit' });

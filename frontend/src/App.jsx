@@ -3,16 +3,17 @@
  * Handles routing and authentication flow
  */
 
+import { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
-
-// Pages
-import LoginPage from './pages/LoginPage';
-import StudentDashboard from './pages/StudentDashboard';
-import DriverDashboard from './pages/DriverDashboard';
-import AdminDashboard from './pages/AdminDashboard';
 import LoadingScreen from './components/LoadingScreen';
+
+// Lazy-loaded pages for route-level code splitting
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const StudentDashboard = lazy(() => import('./pages/StudentDashboard'));
+const DriverDashboard = lazy(() => import('./pages/DriverDashboard'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 
 // Protected Route Component
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -114,7 +115,9 @@ function App() {
         <ThemeProvider>
             <AuthProvider>
                 <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-                    <AppRoutes />
+                    <Suspense fallback={<LoadingScreen />}>
+                        <AppRoutes />
+                    </Suspense>
                 </BrowserRouter>
             </AuthProvider>
         </ThemeProvider>

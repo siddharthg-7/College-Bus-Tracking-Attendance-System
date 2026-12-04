@@ -62,6 +62,9 @@ function DriverDashboard() {
     const busIdRef = useRef(null);
     const routeIdRef = useRef(null);
     const [endingTrip, setEndingTrip] = useState(false);
+    const [showEndTripConfirm, setShowEndTripConfirm] = useState(false);
+    const [simulatingRoute, setSimulatingRoute] = useState(false);
+    const simTimerRef = useRef(null);
     const [currentLocation, setCurrentLocation] = useState(null);
     const [stopEtas, setStopEtas] = useState({});
     const [delayMinutes, setDelayMinutes] = useState(0);
@@ -515,19 +518,17 @@ function DriverDashboard() {
 
                 // Only broadcast to backend/students while a trip is active
                 if (tripActiveRef.current) {
-                    websocketService.sendLocationBatch([{
+                    const point = {
                         latitude: processed.latitude,
                         longitude: processed.longitude,
                         timestamp,
                         speed: speedKmh
-                    }]);
-
-                    locationBufferRef.current.push({
-                        latitude: processed.latitude,
-                        longitude: processed.longitude,
-                        timestamp,
-                        speed: speedKmh
-                    });
+                    };
+                    if (websocketService.isConnected) {
+                        websocketService.sendLocationBatch([point]);
+                    } else {
+                        locationBufferRef.current.push(point);
+                    }
                 }
 
                 lastPositionRef.current = newPosition;
@@ -567,66 +568,123 @@ function DriverDashboard() {
                 setMapView('3d');
                 startLocationTracking();
                 fetchManifest();
-                alert('Trip started successfully! Your location is now being shared.');
+                setToast({ type: 'success', message: 'Trip started! Your location is now being shared.' });
             }
         } catch (error) {
-            alert(error.response?.data?.message || 'Failed to start trip');
+            setToast({ type: 'error', message: error.response?.data?.message || 'Failed to start trip' });
         }
     };
 
-    const handleEndTrip = async () => {
-        console.log('End Trip button clicked');
+    const stopRouteSimulation = () => {
+        if (simTimerRef.current) {
+            clearInterval(simTimerRef.current);
+            simTimerRef.current = null;
+        }
+        setSimulatingRoute(false);
+    };
 
-        // Prevent double-clicks
-        if (endingTrip) {
-            console.log('Already ending trip, please wait...');
+    useEffect(() => {
+        return () => {
+            if (simTimerRef.current) {
+                clearInterval(simTimerRef.current);
+            }
+        };
+    }, []);
+
+    const toggleRouteSimulation = () => {
+        if (simulatingRoute) {
+            stopRouteSimulation();
+            setToast({ type: 'info', text: 'Route simulation stopped.' });
+            return;
+        }
+        if (!tripActiveRef.current) {
+            setToast({ type: 'error', text: 'Start the trip first before simulating route movement.' });
+            return;
+        }
+        const routeStops = dashboardData?.stops || [];
+        if (routeStops.length < 2) {
+            setToast({ type: 'error', text: 'Need at least 2 route stops to simulate.' });
             return;
         }
 
-        // Show confirmation dialog
-        const confirmed = window.confirm(
-            'END TRIP CONFIRMATION\n\n' +
-            'Are you sure you want to end this trip?\n\n' +
-            'This will:\n' +
-            '• Stop GPS tracking\n' +
-            '• Mark the trip as completed\n' +
-            '• Clear your current location\n\n' +
-            'Click OK to end the trip, or Cancel to continue.'
-        );
-
-        console.log('User confirmation:', confirmed);
-
-        if (!confirmed) {
-            console.log('❌ Trip end cancelled by user');
-            return;
+        // Build smooth waypoints across stops (4 steps per segment)
+        const waypoints = [];
+        for (let i = 0; i < routeStops.length - 1; i++) {
+            const a = routeStops[i];
+            const b = routeStops[i + 1];
+            const steps = 4;
+            for (let s = 0; s < steps; s++) {
+                const t = s / steps;
+                waypoints.push({
+                    latitude: a.latitude + (b.latitude - a.latitude) * t,
+                    longitude: a.longitude + (b.longitude - a.longitude) * t,
+                    name: s === 0 ? a.name : `En route to ${b.name}`
+                });
+            }
         }
+        const last = routeStops[routeStops.length - 1];
+        waypoints.push({ latitude: last.latitude, longitude: last.longitude, name: last.name });
 
-        console.log('✅ Proceeding to end trip...');
+        let idx = 0;
+        setSimulatingRoute(true);
+        setToast({ type: 'success', text: 'Demo route simulation started.' });
+
+        const emitPoint = () => {
+            if (!tripActiveRef.current) {
+                stopRouteSimulation();
+                return;
+            }
+            const wp = waypoints[idx % waypoints.length];
+            const now = Date.now();
+            setCurrentLocation({ latitude: wp.latitude, longitude: wp.longitude });
+            setCurrentSpeed(32);
+            setGpsAccuracy(5);
+            setRoadName(wp.name);
+            websocketService.sendLocationBatch([{
+                latitude: wp.latitude,
+                longitude: wp.longitude,
+                timestamp: now,
+                speed: 32
+            }]);
+            idx += 1;
+        };
+
+        emitPoint();
+        simTimerRef.current = setInterval(emitPoint, 2000);
+    };
+
+    const handleEndTrip = () => {
+        if (endingTrip) return;
+        setShowEndTripConfirm(true);
+    };
+
+    const confirmEndTrip = async () => {
+        if (endingTrip) return;
+        setShowEndTripConfirm(false);
         setEndingTrip(true);
 
         try {
-            console.log('📡 Sending POST request to /api/driver/trip/end');
             const response = await axios.post('/api/driver/trip/end');
-            console.log('📥 End trip response:', response.data);
 
             if (response.data.success) {
                 console.log('✅ Trip ended successfully!');
                 tripActiveRef.current = false;
                 setTripActive(false);
+                stopRouteSimulation();
                 setMapView('2d');
                 setStopEtas({});
                 stopLocationTracking();
                 setCurrentLocation(null);
                 setGpsError(null);
 
-                alert('✅ Trip ended successfully!');
+                setToast({ type: 'success', message: 'Trip ended successfully.' });
 
                 // Refresh dashboard data
                 await fetchDashboardData();
                 console.log('🔄 Dashboard data refreshed');
             } else {
                 console.error('❌ Backend returned success: false');
-                alert('Failed to end trip: ' + (response.data.message || 'Unknown error'));
+                setToast({ type: 'error', message: 'Failed to end trip: ' + (response.data.message || 'Unknown error') });
             }
         } catch (error) {
             console.error('❌ End trip error:', error);
@@ -637,7 +695,7 @@ function DriverDashboard() {
             });
 
             const errorMessage = error.response?.data?.message || error.message || 'Failed to end trip';
-            alert('❌ Error ending trip: ' + errorMessage);
+            setToast({ type: 'error', message: errorMessage });
         } finally {
             setEndingTrip(false);
         }
@@ -645,7 +703,7 @@ function DriverDashboard() {
 
     const handleReportBreakdown = async () => {
         if (!breakdownMessage.trim()) {
-            alert('Please enter a breakdown message');
+            setToast({ type: 'error', message: 'Please enter a breakdown message.' });
             return;
         }
 
@@ -688,21 +746,7 @@ function DriverDashboard() {
      */
     const handleEmergencySOS = () => {
         if (!currentLocation) {
-            alert('Cannot send SOS: GPS location not available');
-            return;
-        }
-
-        const confirmed = window.confirm(
-            'EMERGENCY SOS\n\n' +
-            'This will send a HIGH-PRIORITY emergency alert to:\n' +
-            '• All students on your route\n' +
-            '• All administrators\n' +
-            '• Emergency contacts\n\n' +
-            'Your current GPS location will be shared.\n\n' +
-            'Send emergency alert?'
-        );
-
-        if (!confirmed) {
+            setToast({ type: 'error', message: 'Cannot send SOS: GPS location not available.' });
             return;
         }
 
@@ -717,7 +761,7 @@ function DriverDashboard() {
             location: currentLocation,
             timestamp: Date.now()
         }).then(() => {
-            alert('Emergency SOS sent successfully!\n\nHelp is on the way.');
+            setToast({ type: 'success', message: 'Emergency SOS sent! Help is on the way.' });
             setSosMessage('');
             setShowSosDialog(false);
         }).catch((error) => {
@@ -860,6 +904,17 @@ function DriverDashboard() {
                     Alert Admin &amp; Students
                 </button>
             </div>
+
+            <div className="drv-action-box">
+                <h3><FaBus /> Demo Route Simulator</h3>
+                <button
+                    type="button"
+                    className={simulatingRoute ? 'drv-btn-dark' : 'drv-btn-blue'}
+                    onClick={toggleRouteSimulation}
+                >
+                    {simulatingRoute ? 'Stop Simulation' : 'Simulate Route Movement'}
+                </button>
+            </div>
         </div>
     );
 
@@ -913,8 +968,27 @@ function DriverDashboard() {
 
             {toast && (
                 <div className={`drv-toast ${toast.type === 'error' ? 'drv-toast-err' : 'drv-toast-ok'}`} role="status">
-                    <span>{toast.text}</span>
+                    <span>{toast.text || toast.message}</span>
                     <button type="button" className="drv-toast-close" onClick={() => setToast(null)}>×</button>
+                </div>
+            )}
+
+            {showEndTripConfirm && (
+                <div className="modal-overlay" onClick={() => setShowEndTripConfirm(false)}>
+                    <div className="modal-content card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '420px' }}>
+                        <h2 className="section-title" style={{ color: '#0f172a' }}>End active trip?</h2>
+                        <p style={{ marginBottom: '16px', fontSize: '14px', color: '#475569' }}>
+                            This will stop live GPS sharing, mark the trip as completed, and clear the current bus location.
+                        </p>
+                        <div style={{ display: 'flex', gap: '10px' }}>
+                            <button type="button" className="btn btn-danger" onClick={confirmEndTrip} style={{ flex: 1 }}>
+                                End Trip
+                            </button>
+                            <button type="button" className="btn btn-secondary" onClick={() => setShowEndTripConfirm(false)} style={{ flex: 1 }}>
+                                Continue Trip
+                            </button>
+                        </div>
+                    </div>
                 </div>
             )}
 

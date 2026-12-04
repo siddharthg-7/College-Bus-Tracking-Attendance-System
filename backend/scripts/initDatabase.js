@@ -111,7 +111,8 @@ db.exec(`
         is_locked BOOLEAN DEFAULT 0,
         FOREIGN KEY (student_id) REFERENCES users(id),
         FOREIGN KEY (stop_id) REFERENCES stops(id),
-        FOREIGN KEY (trip_id) REFERENCES trips(id)
+        FOREIGN KEY (trip_id) REFERENCES trips(id),
+        UNIQUE(student_id, date)
     )
 `);
 
@@ -163,7 +164,8 @@ db.exec(`
         description TEXT,
         metadata TEXT,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (trip_id) REFERENCES trips(id)
+        FOREIGN KEY (trip_id) REFERENCES trips(id),
+        UNIQUE(student_id, date)
     )
 `);
 
@@ -184,6 +186,25 @@ db.exec(`
 
 console.log('✅ Created trip_history table');
 
+// Create Stop Visits table (for geofenced stop verification)
+db.exec(`
+    CREATE TABLE IF NOT EXISTS stop_visits (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        trip_id INTEGER NOT NULL,
+        stop_id INTEGER NOT NULL,
+        visited_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        date DATE NOT NULL,
+        driver_lat REAL,
+        driver_lng REAL,
+        distance_meters REAL,
+        FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE CASCADE,
+        FOREIGN KEY (stop_id) REFERENCES stops(id) ON DELETE CASCADE,
+        UNIQUE(trip_id, stop_id, date)
+    )
+`);
+
+console.log('✅ Created stop_visits table');
+
 // Create indexes for better query performance
 db.exec(`
     CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
@@ -195,6 +216,7 @@ db.exec(`
     CREATE INDEX IF NOT EXISTS idx_trips_status ON trips(status);
     CREATE INDEX IF NOT EXISTS idx_buses_location ON buses(current_lat, current_lng);
     CREATE INDEX IF NOT EXISTS idx_history_trip ON trip_history(trip_id);
+    CREATE INDEX IF NOT EXISTS idx_stop_visits_trip_date ON stop_visits(trip_id, date);
 `);
 
 console.log('✅ Created indexes');

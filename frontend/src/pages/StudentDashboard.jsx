@@ -4,7 +4,19 @@
  */
 
 import { useState, useEffect, useRef } from 'react';
-import { FaBus, FaGraduationCap, FaBell, FaMapMarkerAlt, FaCheckCircle, FaTimesCircle, FaClock, FaLock, FaDotCircle, FaExclamationTriangle, FaClipboardList } from 'react-icons/fa';
+import {
+    FaBus,
+    FaGraduationCap,
+    FaBell,
+    FaMapMarkerAlt,
+    FaCheckCircle,
+    FaTimesCircle,
+    FaClock,
+    FaLock,
+    FaExclamationTriangle,
+    FaChevronDown,
+    FaSignOutAlt
+} from 'react-icons/fa';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
 import websocketService from '../services/websocket.service';
@@ -28,6 +40,14 @@ function StudentDashboard() {
     const [isLocked, setIsLocked] = useState(false);
     const [showNotifications, setShowNotifications] = useState(false);
     const [visitedStops, setVisitedStops] = useState([]); // Track visited stops
+    const [toast, setToast] = useState(null);
+
+    const showToast = (type, message) => {
+        setToast({ type, message });
+        setTimeout(() => {
+            setToast((prev) => (prev?.message === message ? null : prev));
+        }, 4000);
+    };
 
     // Geofencing
     const geofenceRef = useRef(null);
@@ -49,6 +69,7 @@ function StudentDashboard() {
     const [selectedStopId, setSelectedStopId] = useState('');
     const [isSelectionLoading, setIsSelectionLoading] = useState(false);
     const [isChangingStop, setIsChangingStop] = useState(false);
+    const [mobileOpen, setMobileOpen] = useState({ stop: false, route: false });
 
     useEffect(() => {
         fetchDashboardData();
@@ -170,13 +191,11 @@ function StudentDashboard() {
         // below will set myBusIdRef as soon as the bus starts a trip and the
         // next location update will be accepted.
         websocketService.onLocationUpdate((data) => {
-            console.log("LIVE LOCATION RECEIVED:", data);
-            
-            // Temporary debug fix (bypasses null or mismatched busId)
-            // If the student wants filtering, we can check just routeId or ignore filtering while debugging
             if (!data || !data.latitude || !data.longitude) return;
-            
-            // Update busId if we didn't have it
+
+            if (myBusIdRef.current !== null && String(data.busId) !== String(myBusIdRef.current)) {
+                return;
+            }
             if (myBusIdRef.current === null && data.busId) {
                 myBusIdRef.current = data.busId;
             }
@@ -228,8 +247,8 @@ function StudentDashboard() {
 
         // Listen for notifications
         websocketService.onNotification((notification) => {
-            if (Notification.permission === 'granted') {
-                new Notification(notification.title, {
+            if (typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted') {
+                new window.Notification(notification.title, {
                     body: notification.message,
                     icon: ''
                 });
@@ -257,8 +276,8 @@ function StudentDashboard() {
     };
 
     const requestNotificationPermission = async () => {
-        if (Notification.permission === 'default') {
-            await Notification.requestPermission();
+        if (typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'default') {
+            await window.Notification.requestPermission();
         }
     };
 
@@ -279,11 +298,9 @@ function StudentDashboard() {
 
             // Register entry callback
             geofenceRef.current.onEntry((data) => {
-                console.log(`Bus entered geofence! Distance: ${Math.round(data.distance)}m`);
-
                 // Show browser notification
-                if (Notification.permission === 'granted') {
-                    new Notification('Bus Approaching', {
+                if (typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted') {
+                    new window.Notification('Bus Approaching', {
                         body: `Your bus is ${Math.round(data.distance)} meters away from your stop`,
                         icon: '',
                         tag: 'bus-proximity'
@@ -348,7 +365,7 @@ function StudentDashboard() {
                 setRouteStopsForSelection(uniqueStops);
             } catch (error) {
                 console.error("Failed to fetch stops", error);
-                alert("Failed to load stops for this route.");
+                showToast('error', 'Failed to load stops for this route.');
             } finally {
                 setIsSelectionLoading(false);
             }
@@ -359,7 +376,7 @@ function StudentDashboard() {
 
     const handleConfirmSelection = async () => {
         if (!selectedRouteId || !selectedStopId) {
-            alert("Please select a route and a stop.");
+            showToast('error', 'Please select a route and a stop.');
             return;
         }
 
@@ -380,10 +397,10 @@ function StudentDashboard() {
                 setBusDistance(null);
                 setLoading(true);
                 await fetchDashboardData();
-                alert("Selection saved!");
+                showToast('success', 'Stop selection saved!');
             }
         } catch (error) {
-            alert(error.response?.data?.message || "Failed to save selection");
+            showToast('error', error.response?.data?.message || 'Failed to save selection');
         }
     };
 
@@ -408,19 +425,19 @@ function StudentDashboard() {
             if (response.data.success) {
                 setAttendanceStatus(status);
                 await fetchBusLocation();
-                alert(response.data.message);
+                showToast('success', response.data.message);
             } else {
-                alert(response.data.message || 'Attendance update rejected');
+                showToast('error', response.data.message || 'Attendance update rejected');
             }
         } catch (error) {
-            alert(error.response?.data?.message || 'Failed to confirm attendance');
+            showToast('error', error.response?.data?.message || 'Failed to confirm attendance');
         }
     };
 
     if (loading) {
         return (
             <div className="dashboard-loading">
-                <div className="spin">⏳</div>
+                <div className="spin"><FaClock /></div>
                 <p>Loading dashboard...</p>
             </div>
         );
@@ -455,46 +472,54 @@ function StudentDashboard() {
         // Note: For "Change Stop" within SAME route, we should lock Route dropdown or pre-select it.
 
         return (
-            <div className="student-dashboard selection-mode">
-                <header className="dashboard-header">
-                    <h1 className="dashboard-title"><FaBus /> Select Your Route</h1>
-                    <button className="btn btn-secondary" onClick={logout}>Logout</button>
+            <div className="stu-page">
+                <header className="stu-header">
+                    <div className="stu-header-inner">
+                        <div className="stu-brand">
+                            <div className="stu-brand-icon"><FaBus /></div>
+                            <div>
+                                <h1 className="stu-title">{isChangingStop ? 'Change Your Stop' : 'Select Your Route'}</h1>
+                                <p className="stu-subtitle">Choose your pickup stop to start live tracking</p>
+                            </div>
+                        </div>
+                        <button type="button" className="stu-logout-btn" onClick={logout}>
+                            <FaSignOutAlt /> Logout
+                        </button>
+                    </div>
                 </header>
 
-                <div className="dashboard-content" style={{ maxWidth: '600px', margin: '40px auto' }}>
-                    <div className="card">
-                        <h2 className="section-title">
-                            {isChangingStop ? 'Change Your Stop' : 'Setup Your Profile'}
-                        </h2>
-
-                        <div className="form-group" style={{ marginBottom: '20px' }}>
-                            <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>Select Route</label>
+                <main className="stu-setup-wrap">
+                    <div className="stu-card">
+                        <div className="stu-field">
+                            <label htmlFor="stu-route-sel">Route</label>
                             <select
-                                className="form-input"
+                                id="stu-route-sel"
+                                className="stu-select"
                                 value={selectedRouteId}
                                 onChange={handleRouteSelect}
-                                disabled={isChangingStop} // Lock route if changing stop only (per prompt requirement)
+                                disabled={isChangingStop}
                             >
                                 <option value="">-- Choose Route --</option>
-                                {routesToList.map(r => (
+                                {routesToList.map((r) => (
                                     <option key={r.id} value={r.id}>{r.name}</option>
                                 ))}
                             </select>
                         </div>
 
                         {selectedRouteId && (
-                            <div className="form-group" style={{ marginBottom: '20px' }}>
-                                <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>Select Your Stop</label>
+                            <div className="stu-field">
+                                <label htmlFor="stu-stop-sel">Pickup Stop</label>
                                 {isSelectionLoading ? (
-                                    <p>Loading stops...</p>
+                                    <p className="stu-muted">Loading stops...</p>
                                 ) : (
                                     <select
-                                        className="form-input"
+                                        id="stu-stop-sel"
+                                        className="stu-select"
                                         value={selectedStopId}
                                         onChange={(e) => setSelectedStopId(e.target.value)}
                                     >
                                         <option value="">-- Choose Stop --</option>
-                                        {routeStopsForSelection.map(s => (
+                                        {routeStopsForSelection.map((s) => (
                                             <option key={s.id} value={s.id}>{s.name}</option>
                                         ))}
                                     </select>
@@ -503,212 +528,317 @@ function StudentDashboard() {
                         )}
 
                         {selectedRouteId && selectedStopId && (
-                            <div className="map-preview" style={{ marginBottom: '20px', height: '200px' }}>
-                                {/* Minimal map preview if we had time, for now just text */}
-                                <p style={{ color: '#666', fontSize: '0.9em' }}>
-                                    Selected: Stop #{routeStopsForSelection.find(s => s.id == selectedStopId)?.sequence_order}
-                                    - {routeStopsForSelection.find(s => s.id == selectedStopId)?.name}
-                                </p>
+                            <div className="stu-sel-summary">
+                                Stop #{routeStopsForSelection.find((s) => s.id == selectedStopId)?.sequence_order} ·{' '}
+                                <strong>{routeStopsForSelection.find((s) => s.id == selectedStopId)?.name}</strong>
                             </div>
                         )}
 
-                        <div className="actions" style={{ display: 'flex', gap: '10px' }}>
-                            <button className="btn btn-primary" onClick={handleConfirmSelection} disabled={!selectedRouteId || !selectedStopId}>
+                        <div className="stu-setup-actions">
+                            <button
+                                type="button"
+                                className="stu-btn-primary"
+                                onClick={handleConfirmSelection}
+                                disabled={!selectedRouteId || !selectedStopId}
+                            >
                                 Confirm Selection
                             </button>
                             {isChangingStop && (
-                                <button className="btn btn-secondary" onClick={() => setIsChangingStop(false)}>
+                                <button type="button" className="stu-btn-ghost" onClick={() => setIsChangingStop(false)}>
                                     Cancel
                                 </button>
                             )}
                         </div>
                     </div>
-                </div>
+                </main>
             </div>
         );
     }
 
     // --- RENDER: Main Dashboard ---
-    const { student, stop, bus, routeStops } = dashboardData;
+    const { student, stop, bus, routeStops = [] } = dashboardData;
+
+    const arrivalLabel = eta !== null
+        ? (eta <= 1 ? 'Arriving now' : `${eta} min away`)
+        : (bus ? 'On route' : 'Not started');
+
+    const distNum = Number(busDistance);
+    const distText = Number.isFinite(distNum) && busDistance !== null && busLocation
+        ? (distNum < 1000 ? `${Math.round(distNum)}m away` : `${(distNum / 1000).toFixed(1)} km away`)
+        : null;
+
+    const openChangeStop = () => {
+        setIsChangingStop(true);
+        setSelectedRouteId(stop.routeId);
+        handleRouteSelect({ target: { value: stop.routeId } }, stop.id);
+    };
+
+    const renderAttendanceButtons = () => (
+        <div className="stu-att-box">
+            <div className="stu-att-head">
+                <h2>Confirm Attendance</h2>
+                <span className={`stu-att-badge ${attendanceStatus === 'present' ? 'present' : 'absent'}`}>
+                    {attendanceStatus === 'present' ? 'Coming' : 'Not Coming'}
+                </span>
+            </div>
+            <p className="stu-att-desc">
+                {isLocked
+                    ? 'Locked — bus is within 10 minutes of your stop.'
+                    : 'Let your driver know if you are boarding today.'}
+            </p>
+            <div className="stu-att-btns">
+                <button
+                    type="button"
+                    className={`stu-btn-come ${attendanceStatus === 'present' ? 'active' : ''}`}
+                    onClick={() => confirmAttendance('present')}
+                    disabled={isLocked || attendanceStatus === 'present'}
+                >
+                    <FaCheckCircle /> I&apos;m Coming
+                </button>
+                <button
+                    type="button"
+                    className={`stu-btn-skip ${attendanceStatus === 'absent' ? 'active' : ''}`}
+                    onClick={() => confirmAttendance('absent')}
+                    disabled={isLocked || attendanceStatus === 'absent'}
+                >
+                    <FaTimesCircle /> Not Coming
+                </button>
+            </div>
+        </div>
+    );
+
+    const renderRouteStops = () => (
+        <div className="stu-stops-list">
+            {routeStops.map((s) => {
+                const isVisited = visitedStops.includes(s.id);
+                const isMine = s.id === stop.id;
+                return (
+                    <div key={s.id} className={`stu-stop-row ${isMine ? 'is-mine' : ''}`}>
+                        <div className="stu-stop-left">
+                            <span className={`stu-stop-dot ${isVisited ? 'visited' : isMine ? 'mine' : ''}`} />
+                            <span className="stu-stop-name">{s.name}</span>
+                        </div>
+                        {isVisited ? (
+                            <span className="stu-tag visited">Visited</span>
+                        ) : isMine ? (
+                            <span className="stu-tag mine">My Stop</span>
+                        ) : null}
+                    </div>
+                );
+            })}
+        </div>
+    );
 
     return (
-        <div className="student-dashboard">
-            {/* Header */}
-            <header className="dashboard-header">
-                <div className="header-content">
-                    <div className="header-left">
-                        <h1 className="dashboard-title">
-                            <span className="title-icon"><FaGraduationCap /></span>
-                            Student Dashboard
-                        </h1>
-                        <p className="dashboard-subtitle">Welcome, {student.name}</p>
+        <div className="stu-page">
+            <header className="stu-header">
+                <div className="stu-header-inner">
+                    <div className="stu-brand">
+                        <div className="stu-brand-icon"><FaGraduationCap /></div>
+                        <div className="stu-brand-text">
+                            <h1 className="stu-title">Student Mobility</h1>
+                            <p className="stu-subtitle">{student.name} · {stop.name}</p>
+                        </div>
                     </div>
-                    <div className="header-right">
+                    <div className="stu-header-right">
                         <button
-                            className="btn-icon"
+                            type="button"
+                            className="stu-icon-btn"
                             onClick={() => setShowNotifications(!showNotifications)}
+                            aria-label="Notifications"
+                            title="Notifications"
                         >
                             <FaBell />
                         </button>
-                        <button className="btn btn-secondary" onClick={logout}>
-                            Logout
+                        <button type="button" className="stu-logout-btn" onClick={logout}>
+                            <FaSignOutAlt /> Logout
                         </button>
                     </div>
                 </div>
             </header>
 
-            {/* Notification Panel */}
             {showNotifications && (
                 <NotificationPanel onClose={() => setShowNotifications(false)} />
             )}
 
-            {/* Main Content */}
-            <div className="dashboard-content">
-                {/* Info Cards */}
-                <div className="info-grid">
-                    {/* Stop Info */}
-                    <div className="info-card card">
-                        <div className="info-icon"><FaMapMarkerAlt /></div>
-                        <div className="info-content">
-                            <h3 className="info-label">Your Stop</h3>
-                            <p className="info-value">{stop.name}</p>
-                            <p className="info-meta">{stop.routeName}</p>
-                            <button
-                                className="btn-link"
-                                style={{ fontSize: '0.8rem', marginTop: '5px', color: 'var(--primary)', cursor: 'pointer', background: 'none', border: 'none', padding: 0, textDecoration: 'underline' }}
-                                onClick={() => {
-                                    setIsChangingStop(true);
-                                    setSelectedRouteId(stop.routeId);
-                                    handleRouteSelect({ target: { value: stop.routeId } }, stop.id);
-                                }}
-                            >
-                                Change Stop
-                            </button>
+            {toast && (
+                <div
+                    role="status"
+                    style={{
+                        position: 'fixed',
+                        top: '76px',
+                        right: '20px',
+                        zIndex: 1200,
+                        padding: '12px 16px',
+                        borderRadius: '10px',
+                        background: toast.type === 'error' ? '#fef2f2' : '#ecfdf5',
+                        border: `1px solid ${toast.type === 'error' ? '#fecaca' : '#a7f3d0'}`,
+                        color: toast.type === 'error' ? '#b91c1c' : '#047857',
+                        fontSize: '14px',
+                        fontWeight: 600,
+                        boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px'
+                    }}
+                >
+                    <span>{toast.message}</span>
+                    <button
+                        type="button"
+                        onClick={() => setToast(null)}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit', fontSize: '16px', lineHeight: 1 }}
+                    >
+                        ×
+                    </button>
+                </div>
+            )}
+
+            <main className="stu-main">
+                {/* Desktop 3-Card Top Summary */}
+                <section className="stu-kpi-strip" aria-label="Trip summary">
+                    <div className="stu-kpi-card">
+                        <div className="stu-kpi-ico"><FaMapMarkerAlt /></div>
+                        <div className="stu-kpi-body">
+                            <span className="stu-kpi-label">My Stop</span>
+                            <span className="stu-kpi-val">{stop.name}</span>
+                            <div className="stu-kpi-row">
+                                <span className="stu-kpi-sub">{stop.routeName}</span>
+                                <button type="button" className="stu-link-btn" onClick={openChangeStop}>
+                                    Change
+                                </button>
+                            </div>
                         </div>
                     </div>
 
-                    {/* Bus Status */}
-                    <div className="info-card card">
-                        <div className="info-icon"><FaBus /></div>
-                        <div className="info-content">
-                            <h3 className="info-label">Bus Status</h3>
-                            <p className="info-value">
-                                {bus ? (
-                                    <span className="badge badge-success">Active</span>
-                                ) : (
-                                    <span className="badge badge-warning">Not Started</span>
-                                )}
-                            </p>
-                            {bus && <p className="info-meta">Bus #{bus.bus_number}</p>}
+                    <div className="stu-kpi-card stu-kpi-highlight">
+                        <div className="stu-kpi-ico stu-kpi-ico-blue"><FaClock /></div>
+                        <div className="stu-kpi-body">
+                            <span className="stu-kpi-label">Bus Arrival</span>
+                            <span className={`stu-kpi-val ${eta !== null && eta <= 10 ? 'urgent' : ''}`}>
+                                {arrivalLabel}
+                            </span>
+                            <span className="stu-kpi-sub">
+                                {bus ? `Bus ${bus.bus_number}` : 'Waiting for driver'}
+                                {etaMeta.trafficDelayMin > 0 ? ` · +${etaMeta.trafficDelayMin}m traffic` : ''}
+                            </span>
                         </div>
                     </div>
 
-                    {/* ETA */}
-                    <div className="info-card card">
-                        <div className="info-icon"><FaClock /></div>
-                        <div className="info-content">
-                            <h3 className="info-label">Estimated Arrival</h3>
-                            <p className="info-value">
-                                {eta !== null ? (
-                                    <span className={eta <= 10 ? 'text-error' : 'text-success'}>
-                                        {eta} min
+                    <div className="stu-kpi-card">
+                        <div className={`stu-kpi-ico ${isLocked ? 'stu-kpi-ico-warn' : 'stu-kpi-ico-ok'}`}>
+                            {isLocked ? <FaLock /> : <FaCheckCircle />}
+                        </div>
+                        <div className="stu-kpi-body">
+                            <span className="stu-kpi-label">Attendance</span>
+                            <span className="stu-kpi-val">
+                                {attendanceStatus === 'present' ? 'Coming Today' : 'Not Coming'}
+                            </span>
+                            <span className="stu-kpi-sub">
+                                {isLocked ? 'Locked (bus nearby)' : (distText || 'Open to update')}
+                            </span>
+                        </div>
+                    </div>
+                </section>
+
+                {/* Mobile Priority 1: Arrival + Attendance Card */}
+                <section className="stu-mobile-hero" aria-label="Arrival and attendance">
+                    <div className="stu-mobile-arrival">
+                        <div>
+                            <span className="stu-kpi-label">Bus Arrival</span>
+                            <div className="stu-mobile-eta">{arrivalLabel}</div>
+                            <span className="stu-kpi-sub">
+                                {bus ? `Bus ${bus.bus_number}` : 'Trip not started'}
+                                {distText ? ` · ${distText}` : ''}
+                            </span>
+                        </div>
+                        {isLocked && (
+                            <span className="stu-lock-pill"><FaLock /> Locked</span>
+                        )}
+                    </div>
+                    {renderAttendanceButtons()}
+                </section>
+
+                {/* Primary Cockpit: Live Map on Left, Attendance + Stops on Right */}
+                <section className="stu-cockpit">
+                    <div className="stu-map-card">
+                        <div className="stu-map-head">
+                            <span className="stu-map-title"><FaBus /> Live Bus Tracking</span>
+                            {bus && (
+                                <span className="stu-bus-pill">Bus {bus.bus_number}</span>
+                            )}
+                        </div>
+                        <div className="stu-map-body">
+                            <BusMap
+                                stops={routeStops}
+                                busLocation={busLocation}
+                                userLocation={userLocation}
+                                myStopId={stop.id}
+                                visitedStops={visitedStops}
+                                height="410px"
+                            />
+                            {bus && (eta !== null || distText) && (
+                                <div className="stu-map-bar">
+                                    <div>
+                                        <div className="stu-map-bar-title">{stop.name}</div>
+                                        <div className="stu-map-bar-sub">{distText || stop.routeName}</div>
+                                    </div>
+                                    <span className={`stu-map-bar-pill ${eta !== null && eta <= 10 ? 'urgent' : ''}`}>
+                                        {arrivalLabel}
                                     </span>
-                                ) : (
-                                    <span className="text-muted">--</span>
-                                )}
-                            </p>
-                            {eta !== null && etaMeta.trafficDelayMin > 0 && (
-                                <p className="info-meta" style={{ color: '#f59e0b' }}>
-                                    Includes +{etaMeta.trafficDelayMin} min live traffic
-                                </p>
-                            )}
-                            {busDistance !== null && busLocation && (
-                                <p className="info-meta" style={{ color: busDistance < 500 ? '#10b981' : '#6b7280' }}>
-                                    <FaMapMarkerAlt /> {busDistance}m away
-                                </p>
-                            )}
-                            {isLocked && (
-                                <p className="info-meta text-error"><FaExclamationTriangle /> Attendance Locked</p>
+                                </div>
                             )}
                         </div>
                     </div>
 
-                    {/* Attendance Status */}
-                    <div className="info-card card">
-                        <div className="info-icon"><FaCheckCircle /></div>
-                        <div className="info-content">
-                            <h3 className="info-label">Today's Attendance</h3>
-                            <p className="info-value">
-                                {attendanceStatus === 'present' ? (
-                                    <span className="badge badge-success">Present</span>
-                                ) : (
-                                    <span className="badge badge-error">Absent</span>
-                                )}
-                            </p>
+                    <aside className="stu-side-col stu-desktop-only">
+                        <div className="stu-card">
+                            {renderAttendanceButtons()}
                         </div>
-                    </div>
-                </div>
+                        <div className="stu-card">
+                            <h2 className="stu-side-heading">Route Stops ({routeStops.length})</h2>
+                            {renderRouteStops()}
+                        </div>
+                    </aside>
+                </section>
 
-                {/* Attendance Confirmation */}
-                <div className="attendance-section card">
-                    <h2 className="section-title">Confirm Your Attendance</h2>
-                    <p className="section-description">
-                        {isLocked
-                            ? 'Attendance is locked. The bus is too close to your stop.'
-                            : 'Will you be taking the bus today? Please confirm your attendance.'
-                        }
-                    </p>
-                    <div className="attendance-buttons">
+                {/* Mobile Priority 2: Structured Dropdowns */}
+                <section className="stu-mobile-accordions" aria-label="Stop and route details">
+                    <div className="stu-acc-card">
                         <button
-                            className={`btn ${attendanceStatus === 'present' ? 'btn-success' : 'btn-secondary'}`}
-                            onClick={() => confirmAttendance('present')}
-                            disabled={isLocked || attendanceStatus === 'present'}
+                            type="button"
+                            className="stu-acc-trigger"
+                            onClick={() => setMobileOpen((p) => ({ ...p, stop: !p.stop }))}
                         >
-                            <FaCheckCircle />
-                            I'm Coming
+                            <span><FaMapMarkerAlt /> My Stop · {stop.name}</span>
+                            <FaChevronDown className={`stu-chev ${mobileOpen.stop ? 'open' : ''}`} />
                         </button>
-                        <button
-                            className={`btn ${attendanceStatus === 'absent' ? 'btn-danger' : 'btn-secondary'}`}
-                            onClick={() => confirmAttendance('absent')}
-                        >
-                            <FaTimesCircle />
-                            Not Coming
-                        </button>
+                        {mobileOpen.stop && (
+                            <div className="stu-acc-body">
+                                <p className="stu-muted" style={{ margin: '0 0 10px' }}>Route: {stop.routeName}</p>
+                                <button type="button" className="stu-btn-ghost" onClick={openChangeStop}>
+                                    Change Stop
+                                </button>
+                            </div>
+                        )}
                     </div>
-                </div>
 
-                {/* Map */}
-                <div className="map-section card">
-                    <h2 className="section-title">Live Bus Tracking</h2>
-                    <BusMap
-                        stops={routeStops}
-                        busLocation={busLocation}
-                        userLocation={userLocation}
-                        myStopId={stop.id}
-                        visitedStops={visitedStops}
-                        height="500px"
-                    />
-                </div>
-
-                {/* Instructions */}
-                <div className="instructions-section card">
-                    <h3 className="section-title"><FaClipboardList /> How It Works</h3>
-                    <ul className="instructions-list">
-                        <li>
-                            <strong>Confirm Attendance:</strong> Mark yourself as "Present" if you'll be taking the bus today.
-                        </li>
-                        <li>
-                            <strong>Attendance Lock:</strong> You can only confirm attendance when the bus is more than 10 minutes away from your stop.
-                        </li>
-                        <li>
-                            <strong>Live Tracking:</strong> Watch the bus move in real-time on the map once the driver starts the trip.
-                        </li>
-                        <li>
-                            <strong>Notifications:</strong> You'll receive alerts when the bus is approaching your stop.
-                        </li>
-                    </ul>
-                </div>
-            </div>
+                    <div className="stu-acc-card">
+                        <button
+                            type="button"
+                            className="stu-acc-trigger"
+                            onClick={() => setMobileOpen((p) => ({ ...p, route: !p.route }))}
+                        >
+                            <span><FaBus /> Route Stops ({routeStops.length})</span>
+                            <FaChevronDown className={`stu-chev ${mobileOpen.route ? 'open' : ''}`} />
+                        </button>
+                        {mobileOpen.route && (
+                            <div className="stu-acc-body">
+                                {renderRouteStops()}
+                            </div>
+                        )}
+                    </div>
+                </section>
+            </main>
         </div>
     );
 }

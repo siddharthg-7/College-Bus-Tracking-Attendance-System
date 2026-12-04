@@ -67,11 +67,11 @@ function AdminMapGoogle({ buses = [], height = '500px', onFallback }) {
             animationsRef.current.forEach((id) => cancelAnimationFrame(id));
             animationsRef.current.clear();
             busMarkersRef.current.forEach(({ marker }) => {
-                marker.map = null;
+                try { marker.map = null; } catch { /* ignore unmount cleanup */ }
             });
             busMarkersRef.current.clear();
             if (infoWindowRef.current) {
-                infoWindowRef.current.close();
+                try { infoWindowRef.current.close(); } catch { /* ignore unmount cleanup */ }
             }
             mapInstanceRef.current = null;
         };
@@ -81,6 +81,20 @@ function AdminMapGoogle({ buses = [], height = '500px', onFallback }) {
         if (!mapReady || !mapInstanceRef.current || !googleApiRef.current) return;
         const map = mapInstanceRef.current;
         const gmaps = googleApiRef.current;
+
+        const incomingIds = new Set(
+            buses.filter((b) => b.current_lat && b.current_lng).map((b) => b.id)
+        );
+        busMarkersRef.current.forEach((entry, id) => {
+            if (!incomingIds.has(id)) {
+                if (animationsRef.current.has(id)) {
+                    cancelAnimationFrame(animationsRef.current.get(id));
+                    animationsRef.current.delete(id);
+                }
+                entry.marker.map = null;
+                busMarkersRef.current.delete(id);
+            }
+        });
 
         buses.forEach((bus) => {
             if (!bus.current_lat || !bus.current_lng) return;
@@ -174,7 +188,7 @@ function AdminMapGoogle({ buses = [], height = '500px', onFallback }) {
     }, [mapReady, buses]);
 
     return (
-        <div className="admin-map-container" style={{ marginBottom: '2rem' }}>
+        <div className="admin-map-container">
             <div
                 ref={mapRef}
                 className="admin-map"

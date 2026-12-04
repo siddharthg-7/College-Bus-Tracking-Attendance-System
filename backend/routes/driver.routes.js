@@ -9,6 +9,7 @@ const { getInstance } = require('../services/database.service');
 const attendanceLockService = require('../services/attendanceLock.service');
 const notificationService = require('../services/notification.service');
 const googleRoutesEtaService = require('../services/googleRoutesEta.service');
+const cacheService = require('../services/cache.service');
 const { authenticate, authorize } = require('../middleware/auth.middleware');
 
 const db = getInstance();
@@ -169,7 +170,7 @@ router.post('/trip/start', authenticate, authorize('driver'), (req, res, next) =
  * POST /api/driver/trip/end
  * End current trip
  */
-router.post('/trip/end', authenticate, authorize('driver'), (req, res, next) => {
+router.post('/trip/end', authenticate, authorize('driver'), async (req, res, next) => {
     try {
         const driverId = req.user.id;
 
@@ -201,6 +202,8 @@ router.post('/trip/end', authenticate, authorize('driver'), (req, res, next) => 
              WHERE id = ?`,
             [trip.bus_id]
         );
+
+        await cacheService.deleteBusLocation(trip.bus_id);
 
         // Notify clients that trip has ended
         if (notificationService.socketIO) {

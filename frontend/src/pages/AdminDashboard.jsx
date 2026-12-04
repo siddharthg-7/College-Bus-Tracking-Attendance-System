@@ -53,7 +53,6 @@ const formatEventType = (type) => {
 
 function AdminDashboard() {
     const { logout } = useAuth();
-    const token = localStorage.getItem('token');
 
     const [stats, setStats] = useState(null);
     const [buses, setBuses] = useState([]);
@@ -61,13 +60,19 @@ function AdminDashboard() {
     const [analytics, setAnalytics] = useState(null);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const [pollError, setPollError] = useState(false);
+    const [wsConnected, setWsConnected] = useState(() => websocketService.isConnected());
     const [activeTab, setActiveTab] = useState('overview');
     const [fleetSearch, setFleetSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
+    const [logFilter, setLogFilter] = useState('all');
 
     const locationBufferRef = useRef(new Map());
 
     useEffect(() => {
+        const unsubConnect = websocketService.onConnect(() => setWsConnected(true));
+        const unsubDisconnect = websocketService.onDisconnect(() => setWsConnected(false));
+
         fetchDashboardData();
         connectWebSocket();
 
@@ -75,6 +80,8 @@ function AdminDashboard() {
 
         return () => {
             clearInterval(interval);
+            if (typeof unsubConnect === 'function') unsubConnect();
+            if (typeof unsubDisconnect === 'function') unsubDisconnect();
             websocketService.disconnect();
         };
     }, []);
@@ -106,7 +113,7 @@ function AdminDashboard() {
 
         websocketService.onNotification((notification) => {
             const newLog = {
-                id: Date.now(),
+                id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
                 event_type: notification.type || 'alert',
                 description: notification.message,
                 created_at: new Date().toISOString()
@@ -114,7 +121,7 @@ function AdminDashboard() {
 
             setLogs((prevLogs) => [newLog, ...prevLogs].slice(0, 50));
 
-            if (notification.type === 'breakdown' || notification.type === 'trip_start') {
+            if (['breakdown', 'trip_start', 'trip_started', 'trip_ended'].includes(notification.type)) {
                 fetchDashboardData();
             }
         });
@@ -123,8 +130,9 @@ function AdminDashboard() {
     const fetchDashboardData = async (isManual = false) => {
         if (isManual) setRefreshing(true);
         try {
+            const authToken = localStorage.getItem('token');
             const config = {
-                headers: { Authorization: `Bearer ${token}` }
+                headers: { Authorization: `Bearer ${authToken}` }
             };
 
             const [statsRes, busesRes, logsRes, analyticsRes] = await Promise.all([
@@ -157,9 +165,11 @@ function AdminDashboard() {
             setBuses(busesFromApi);
             setLogs(logsRes.data.data);
             setAnalytics(analyticsRes.data.data);
+            setPollError(false);
             setLoading(false);
         } catch (error) {
             console.error('Failed to fetch dashboard data:', error);
+            setPollError(true);
             setLoading(false);
         } finally {
             if (isManual) setRefreshing(false);
@@ -178,6 +188,17 @@ function AdminDashboard() {
             return matchesStatus && matchesQuery;
         });
     }, [buses, fleetSearch, statusFilter]);
+
+    const filteredLogs = useMemo(() => {
+        if (logFilter === 'all') return logs;
+        return logs.filter((log) => {
+            const t = (log.event_type || '').toLowerCase();
+            if (logFilter === 'trips') return t.includes('trip') || t.includes('arrival');
+            if (logFilter === 'breakdowns') return t.includes('breakdown') || t.includes('delay') || t.includes('sos');
+            if (logFilter === 'attendance') return t.includes('attendance');
+            return true;
+        });
+    }, [logs, logFilter]);
 
     const getBusStatusBadge = (status) => {
         switch (status) {
@@ -235,13 +256,18 @@ function AdminDashboard() {
                     <div className="ops-brand">
                         <div className="ops-title-row">
                             <h1 className="ops-title">Fleet Operations</h1>
-                            <span className="ops-live-pill">
-                                <span className="ops-live-dot" /> Live
+                            <span className={`ops-live-pill ${wsConnected ? '' : 'offline'}`}>
+                                <span className="ops-live-dot" /> {wsConnected ? 'Live' : 'Offline'}
                             </span>
                         </div>
                         <p className="ops-subtitle">Campus bus tracking, route status, and attendance locks</p>
                     </div>
                     <div className="ops-header-actions">
+                        {pollError && (
+                            <span className="ops-poll-warn" role="status">
+                                Sync delayed
+                            </span>
+                        )}
                         <button
                             type="button"
                             className="btn btn-secondary ops-btn"
@@ -330,9 +356,9 @@ function AdminDashboard() {
                                 <div className="ops-map-wrap">
                                     <div className="ops-section-head">
                                         <h2>Live Fleet Map</h2>
-                                        <span className="ops-section-note">{buses.length} vehicles tracked</span>
+                                        <span className="ops-section-note">{filteredBuses.length} of {buses.length} vehicles</span>
                                     </div>
-                                    <AdminMap buses={buses} height="clamp(280px, 45vh, 420px)" />
+                                    <AdminMap buses={filteredBuses} height="clamp(280px, 45vh, 420px)" />
                                 </div>
 
                                 <div className="ops-table-wrap">
@@ -411,15 +437,31 @@ function AdminDashboard() {
 
                         {activeTab === 'logs' && (
                             <div className="ops-logs-view">
-                                <div className="ops-section-head">
+                                <div className="ops-table-toolbar">
                                     <h2>System Activity Logs</h2>
-                                    <span className="ops-section-note">Latest {logs.length} events</span>
+                                    <div className="ops-filter-group" role="group" aria-label="Filter logs">
+                                        {[
+                                            { id: 'all', label: 'All' },
+                                            { id: 'trips', label: 'Trips' },
+                                            { id: 'breakdowns', label: 'Alerts' },
+                                            { id: 'attendance', label: 'Attendance' }
+                                        ].map((f) => (
+                                            <button
+                                                key={f.id}
+                                                type="button"
+                                                className={`ops-filter-btn ${logFilter === f.id ? 'active' : ''}`}
+                                                onClick={() => setLogFilter(f.id)}
+                                            >
+                                                {f.label}
+                                            </button>
+                                        ))}
+                                    </div>
                                 </div>
-                                {logs.length === 0 ? (
-                                    <p className="ops-empty-cell">No recent activity logs recorded.</p>
+                                {filteredLogs.length === 0 ? (
+                                    <p className="ops-empty-cell">No activity logs match this filter.</p>
                                 ) : (
                                     <div className="ops-logs-list">
-                                        {logs.map((log) => (
+                                        {filteredLogs.map((log) => (
                                             <div key={log.id} className="ops-log-row">
                                                 <div className="ops-log-icon">{getEventIcon(log.event_type)}</div>
                                                 <div className="ops-log-body">

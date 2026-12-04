@@ -115,23 +115,23 @@ function BusMapGoogle({
                 cancelAnimationFrame(animationRef.current);
             }
             stopMarkersRef.current.forEach(({ marker }) => {
-                marker.map = null;
+                try { marker.map = null; } catch { /* ignore unmount cleanup */ }
             });
             stopMarkersRef.current = [];
             if (busMarkerRef.current) {
-                busMarkerRef.current.map = null;
+                try { busMarkerRef.current.map = null; } catch { /* ignore unmount cleanup */ }
                 busMarkerRef.current = null;
             }
             if (userMarkerRef.current) {
-                userMarkerRef.current.map = null;
+                try { userMarkerRef.current.map = null; } catch { /* ignore unmount cleanup */ }
                 userMarkerRef.current = null;
             }
             if (routeLineRef.current) {
-                routeLineRef.current.setMap(null);
+                try { routeLineRef.current.setMap(null); } catch { /* ignore unmount cleanup */ }
                 routeLineRef.current = null;
             }
             if (infoWindowRef.current) {
-                infoWindowRef.current.close();
+                try { infoWindowRef.current.close(); } catch { /* ignore unmount cleanup */ }
             }
             if (trafficLayerRef.current) {
                 trafficLayerRef.current.setMap(null);

@@ -28,24 +28,24 @@ function createLeafletStopIcon({ isMyStop, isVisited }) {
     if (isMyStop) {
         return L.divIcon({
             className: 'custom-stop-marker my-stop',
-            html: '<div class="stop-marker-inner">📍</div>',
-            iconSize: [50, 50],
-            iconAnchor: [25, 50]
+            html: '<div class="stop-marker-inner" style="width:32px;height:32px;border-radius:50%;background:#2563eb;border:2.5px solid #ffffff;box-shadow:0 2px 8px rgba(37,99,235,0.35);display:flex;align-items:center;justify-content:center;color:#fff;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>',
+            iconSize: [32, 32],
+            iconAnchor: [16, 16]
         });
     }
     if (isVisited) {
         return L.divIcon({
             className: 'custom-stop-marker visited-stop',
-            html: '<div class="stop-marker-inner">✅</div>',
-            iconSize: [45, 45],
-            iconAnchor: [22, 45]
+            html: '<div class="stop-marker-inner" style="width:26px;height:26px;border-radius:50%;background:#10b981;border:2px solid #ffffff;box-shadow:0 2px 6px rgba(15,23,42,0.2);display:flex;align-items:center;justify-content:center;color:#fff;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>',
+            iconSize: [26, 26],
+            iconAnchor: [13, 13]
         });
     }
     return L.divIcon({
         className: 'custom-stop-marker',
-        html: '<div class="stop-marker-inner">🚏</div>',
-        iconSize: [40, 40],
-        iconAnchor: [20, 40]
+        html: '<div class="stop-marker-inner" style="width:22px;height:22px;border-radius:50%;background:#ffffff;border:2.5px solid #64748b;box-shadow:0 1px 4px rgba(15,23,42,0.2);"></div>',
+        iconSize: [22, 22],
+        iconAnchor: [11, 11]
     });
 }
 
@@ -232,8 +232,10 @@ function BusMapLeaflet({ stops = [], busLocation = null, userLocation = null, my
             const busIcon = L.divIcon({
                 className: 'custom-bus-marker',
                 html: `
-                    <div class="bus-marker-inner">
-                        <div class="bus-icon" style="transform: rotate(0deg); transition: transform 0.5s ease;">🚌</div>
+                    <div class="bus-marker-inner" style="background:#2563eb;border:2.5px solid #ffffff;border-radius:50%;box-shadow:0 3px 10px rgba(37,99,235,0.35);display:flex;align-items:center;justify-content:center;">
+                        <div class="bus-icon" style="transform: rotate(0deg); transition: transform 0.3s ease; display:flex;align-items:center;justify-content:center;color:#ffffff;">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
+                        </div>
                         <div class="bus-pulse"></div>
                     </div>
                 `,

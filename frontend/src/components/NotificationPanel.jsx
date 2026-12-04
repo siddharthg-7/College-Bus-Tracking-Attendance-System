@@ -103,7 +103,12 @@ function NotificationPanel({ onClose }) {
                                         <h4 className="notification-title">{notification.title}</h4>
                                         <p className="notification-message">{notification.message}</p>
                                         <span className="notification-time">
-                                            {new Date(notification.created_at).toLocaleString()}
+                                            {(() => {
+                                                const ts = notification.created_at;
+                                                if (!ts) return '';
+                                                const normalized = !ts.endsWith('Z') && !ts.includes('+') ? `${ts.replace(' ', 'T')}Z` : ts;
+                                                return new Date(normalized).toLocaleString();
+                                            })()}
                                         </span>
                                     </div>
                                     {!notification.is_read && (

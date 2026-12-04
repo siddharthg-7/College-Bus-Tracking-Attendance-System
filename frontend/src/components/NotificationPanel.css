@@ -5,10 +5,10 @@
 .notification-panel-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(15, 23, 42, 0.45);
     backdrop-filter: blur(4px);
-    z-index: var(--z-modal-backdrop);
-    animation: fadeIn var(--transition-fast);
+    z-index: 999;
+    animation: np-fadeIn var(--transition-fast);
 }
 
 .notification-panel {
@@ -18,33 +18,35 @@
     bottom: 0;
     width: 100%;
     max-width: 450px;
-    background: var(--color-bg-secondary);
-    border-left: 1px solid var(--color-border);
-    box-shadow: var(--shadow-xl);
+    background: var(--card, #ffffff);
+    border-left: 1px solid var(--border);
+    box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
     display: flex;
     flex-direction: column;
-    z-index: var(--z-modal);
+    z-index: var(--z-modal, 1000);
 }
 
 .panel-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--spacing-lg);
-    border-bottom: 1px solid var(--color-border);
-    background: var(--color-bg-tertiary);
+    padding: var(--space-5, 1.25rem) var(--space-6, 1.5rem);
+    border-bottom: 1px solid var(--border);
+    background: var(--divider, #f8fafc);
 }
 
 .panel-title {
     display: flex;
     align-items: center;
-    gap: var(--spacing-sm);
-    font-size: var(--font-size-xl);
+    gap: var(--space-2, 0.5rem);
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--text, #0f172a);
     margin: 0;
 }
 
 .panel-title span:first-child {
-    font-size: var(--font-size-2xl);
+    font-size: 1.25rem;
 }
 
 .unread-badge {
@@ -53,11 +55,11 @@
     justify-content: center;
     min-width: 24px;
     height: 24px;
-    padding: 0 var(--spacing-xs);
-    background: var(--color-error);
+    padding: 0 var(--space-2, 0.5rem);
+    background: var(--error, #ef4444);
     color: white;
     border-radius: var(--radius-full);
-    font-size: var(--font-size-xs);
+    font-size: 0.75rem;
     font-weight: 700;
 }
 
@@ -70,15 +72,15 @@
     background: transparent;
     border: none;
     border-radius: var(--radius-md);
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-xl);
+    color: var(--text-secondary);
+    font-size: 1.125rem;
     cursor: pointer;
     transition: all var(--transition-fast);
 }
 
 .btn-close:hover {
-    background: var(--color-bg-elevated);
-    color: var(--color-text-primary);
+    background: var(--muted, #f1f5f9);
+    color: var(--text);
 }
 
 .panel-content {
@@ -93,8 +95,8 @@
     align-items: center;
     justify-content: center;
     min-height: 300px;
-    gap: var(--spacing-md);
-    color: var(--color-text-tertiary);
+    gap: var(--space-4, 1rem);
+    color: var(--text-muted);
 }
 
 .panel-loading .spin {
@@ -107,17 +109,17 @@
 }
 
 .notifications-list {
-    padding: var(--spacing-sm);
+    padding: var(--space-3, 0.75rem);
 }
 
 .notification-item {
     display: flex;
     align-items: flex-start;
-    gap: var(--spacing-md);
-    padding: var(--spacing-md);
-    margin-bottom: var(--spacing-sm);
-    background: var(--color-bg-tertiary);
-    border: 1px solid var(--color-border);
+    gap: var(--space-3, 0.75rem);
+    padding: var(--space-4, 1rem);
+    margin-bottom: var(--space-2, 0.5rem);
+    background: var(--divider, #f8fafc);
+    border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     cursor: pointer;
     transition: all var(--transition-base);
@@ -125,14 +127,14 @@
 }
 
 .notification-item:hover {
-    background: var(--color-bg-elevated);
-    border-color: var(--color-primary);
+    background: var(--elevated, #ffffff);
+    border-color: var(--primary);
     transform: translateX(-4px);
 }
 
 .notification-item.unread {
-    background: rgba(99, 102, 241, 0.05);
-    border-color: rgba(99, 102, 241, 0.3);
+    background: rgba(59, 130, 246, 0.06);
+    border-color: rgba(59, 130, 246, 0.3);
 }
 
 .notification-icon {
@@ -142,20 +144,23 @@
     align-items: center;
     justify-content: center;
     border-radius: var(--radius-md);
-    font-size: var(--font-size-xl);
+    font-size: 1.125rem;
     flex-shrink: 0;
 }
 
 .notification-icon.info {
-    background: rgba(59, 130, 246, 0.2);
+    background: rgba(59, 130, 246, 0.15);
+    color: #2563eb;
 }
 
 .notification-icon.warning {
-    background: rgba(245, 158, 11, 0.2);
+    background: rgba(245, 158, 11, 0.15);
+    color: #d97706;
 }
 
 .notification-icon.error {
-    background: rgba(239, 68, 68, 0.2);
+    background: rgba(239, 68, 68, 0.15);
+    color: #dc2626;
 }
 
 .notification-content {
@@ -163,32 +168,42 @@
 }
 
 .notification-title {
-    font-size: var(--font-size-base);
+    font-size: 0.9375rem;
     font-weight: 600;
-    color: var(--color-text-primary);
-    margin: 0 0 var(--spacing-xs) 0;
+    color: var(--text);
+    margin: 0 0 var(--space-1, 0.25rem) 0;
 }
 
 .notification-message {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-    margin: 0 0 var(--spacing-xs) 0;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    margin: 0 0 var(--space-1, 0.25rem) 0;
     line-height: 1.5;
 }
 
 .notification-time {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
+    font-size: 0.75rem;
+    color: var(--text-muted);
 }
 
 .notification-dot {
     width: 8px;
     height: 8px;
-    background: var(--color-primary);
+    background: var(--primary);
     border-radius: 50%;
     flex-shrink: 0;
-    margin-top: var(--spacing-xs);
-    animation: pulse 2s ease-in-out infinite;
+    margin-top: var(--space-1, 0.25rem);
+    animation: np-pulse 2s ease-in-out infinite;
+}
+
+@keyframes np-fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes np-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
 }
 
 @media (max-width: 768px) {

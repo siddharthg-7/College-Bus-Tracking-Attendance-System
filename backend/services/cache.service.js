@@ -12,6 +12,7 @@ class CacheService {
         this.upstashClient = null;
         this.isConnected = false;
         this.memoryCache = new Map();
+        this.memoryTimers = new Map();
         this.BUS_EXPIRY = 60 * 10; // 10 minutes
         
         // Upstash REST Credentials
@@ -65,7 +66,14 @@ class CacheService {
     async setBusLocation(busId, data) {
         // Always store in memory for zero-latency local lookups
         this.memoryCache.set(busId, data);
-        setTimeout(() => this.memoryCache.delete(busId), this.BUS_EXPIRY * 1000);
+        if (this.memoryTimers.has(busId)) {
+            clearTimeout(this.memoryTimers.get(busId));
+        }
+        const timer = setTimeout(() => {
+            this.memoryCache.delete(busId);
+            this.memoryTimers.delete(busId);
+        }, this.BUS_EXPIRY * 1000);
+        this.memoryTimers.set(busId, timer);
 
         if (!this.isConnected) return;
         
@@ -113,9 +121,10 @@ class CacheService {
             try {
                 const keys = await this.client.keys('bus_location:*');
                 if (keys.length > 0) {
-                    return await Promise.all(
-                        keys.map(async (k) => JSON.parse(await this.client.get(k)))
-                    );
+                    const values = await Promise.all(keys.map(k => this.client.get(k)));
+                    return values
+                        .filter(v => v !== null)
+                        .map(v => JSON.parse(v));
                 }
             } catch (error) {
                 console.error('Local Redis Get Error:', error.message);
@@ -124,6 +133,30 @@ class CacheService {
 
         // 3. Absolute Fallback: Local Memory
         return Array.from(this.memoryCache.values());
+    }
+
+    /**
+     * Remove cached bus location (e.g., when a trip ends)
+     */
+    async deleteBusLocation(busId) {
+        this.memoryCache.delete(busId);
+        if (this.memoryTimers.has(busId)) {
+            clearTimeout(this.memoryTimers.get(busId));
+            this.memoryTimers.delete(busId);
+        }
+
+        if (!this.isConnected) return;
+
+        try {
+            const key = `bus_location:${busId}`;
+            if (this.upstashClient) {
+                await this.upstashClient.del(key);
+            } else if (this.client) {
+                await this.client.del(key);
+            }
+        } catch (error) {
+            // Silence silent background cache failures
+        }
     }
 }
 

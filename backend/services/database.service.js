@@ -17,6 +17,8 @@ class DatabaseService {
         const dbPath = path.join(dbDir, 'bus_tracker.db');
         this.db = new Database(dbPath);
         this.db.pragma('foreign_keys = ON');
+        this.db.pragma('journal_mode = WAL');
+        this.db.pragma('busy_timeout = 5000');
 
         console.log('📦 Database connected');
         
@@ -95,7 +97,8 @@ class DatabaseService {
                 is_locked BOOLEAN DEFAULT 0,
                 FOREIGN KEY (student_id) REFERENCES users(id),
                 FOREIGN KEY (stop_id) REFERENCES stops(id),
-                FOREIGN KEY (trip_id) REFERENCES trips(id)
+                FOREIGN KEY (trip_id) REFERENCES trips(id),
+                UNIQUE(student_id, date)
             );
 
             CREATE TABLE IF NOT EXISTS trips (
@@ -144,25 +147,47 @@ class DatabaseService {
                 timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE CASCADE
             );
+
+            CREATE TABLE IF NOT EXISTS stop_visits (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                trip_id INTEGER NOT NULL,
+                stop_id INTEGER NOT NULL,
+                visited_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                date DATE NOT NULL,
+                driver_lat REAL,
+                driver_lng REAL,
+                distance_meters REAL,
+                FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE CASCADE,
+                FOREIGN KEY (stop_id) REFERENCES stops(id) ON DELETE CASCADE,
+                UNIQUE(trip_id, stop_id, date)
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
+            CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
+            CREATE INDEX IF NOT EXISTS idx_stops_route ON stops(route_id);
+            CREATE INDEX IF NOT EXISTS idx_attendance_student ON attendance(student_id);
+            CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance(date);
+            CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id);
+            CREATE INDEX IF NOT EXISTS idx_trips_status ON trips(status);
+            CREATE INDEX IF NOT EXISTS idx_buses_location ON buses(current_lat, current_lng);
+            CREATE INDEX IF NOT EXISTS idx_history_trip ON trip_history(trip_id);
+            CREATE INDEX IF NOT EXISTS idx_stop_visits_trip_date ON stop_visits(trip_id, date);
         `);
 
-        // OPTION 1 - Ensure fallback data exists if production DB starts completely blank or is partially corrupted
+        // Only auto-seed in non-production when the database is completely empty
         try {
             const userCount = this.db.prepare("SELECT COUNT(*) as count FROM users").get().count;
-            
-            // If the database has fewer than 1000 users, it must not have been seeded completely!
-            if (userCount < 1000) {
-                console.log(`[SEED CHECK] Database has only ${userCount} users. Executing master seed script to populate drivers and students correctly...`);
-                
+
+            if (process.env.NODE_ENV !== 'production' && userCount === 0) {
+                console.log(`[SEED CHECK] Empty database detected. Executing master seed script...`);
+
                 const { execSync } = require('child_process');
-                execSync('node scripts/seedData.js', { 
-                    cwd: path.join(__dirname, '..'), 
-                    stdio: 'inherit' 
+                execSync('node scripts/seedData.js', {
+                    cwd: path.join(__dirname, '..'),
+                    stdio: 'inherit'
                 });
-                
-                console.log("✅ Render automated database seeding complete!");
-            } else {
-                console.log(`[SEED CHECK] Database correctly populated with ${userCount} users.`);
+
+                console.log("✅ Automated database seeding complete!");
             }
         } catch (e) {
             console.error("Failed to seed fallback data:", e);

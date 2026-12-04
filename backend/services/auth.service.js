@@ -10,7 +10,10 @@ const { getInstance } = require('./database.service');
 class AuthService {
     constructor() {
         this.db = getInstance();
-        this.jwtSecret = process.env.JWT_SECRET || 'default_secret_key';
+        if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+            throw new Error('JWT_SECRET environment variable must be set in production');
+        }
+        this.jwtSecret = process.env.JWT_SECRET || 'dev_only_local_secret_change_me';
         this.jwtExpiresIn = process.env.JWT_EXPIRES_IN || '7d';
     }
 
@@ -24,18 +27,13 @@ class AuthService {
             [username]
         );
 
-        console.log("User from DB:", user);
-        console.log("Entered password:", password);
-        console.log("Stored password:", user ? user.password : undefined);
-
         if (!user) {
             throw new Error('User not found');
         }
 
         // Verify password
         const isValidPassword = await bcrypt.compare(password, user.password);
-        console.log(`[AUTH DEBUG] Password Comparison Result: ${isValidPassword}`);
-        
+
         if (!isValidPassword) {
             throw new Error('Invalid password');
         }
