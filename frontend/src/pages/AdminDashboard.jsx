@@ -25,6 +25,32 @@ import AdminMap from '../components/AdminMap';
 import websocketService from '../services/websocket.service';
 import './AdminDashboard.css';
 
+// SQLite returns "YYYY-MM-DD HH:MM:SS" in UTC with no zone; mark it UTC so local time is right
+const toDate = (value) => {
+    if (!value) return null;
+    if (typeof value === 'string' && !/[zZ]|[+-]\d\d:?\d\d$/.test(value)) {
+        value = value.replace(' ', 'T') + 'Z';
+    }
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date;
+};
+
+const formatTime = (value) => {
+    const date = toDate(value);
+    if (!date) return '—';
+    return date.toLocaleString(undefined, {
+        day: 'numeric',
+        month: 'short',
+        hour: 'numeric',
+        minute: '2-digit'
+    });
+};
+
+const formatEventType = (type) => {
+    const text = (type || '').replace(/_/g, ' ');
+    return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
 function AdminDashboard() {
     const { logout } = useAuth();
     const token = localStorage.getItem('token');
@@ -306,7 +332,7 @@ function AdminDashboard() {
                                         <h2>Live Fleet Map</h2>
                                         <span className="ops-section-note">{buses.length} vehicles tracked</span>
                                     </div>
-                                    <AdminMap buses={buses} height="400px" />
+                                    <AdminMap buses={buses} height="clamp(280px, 45vh, 420px)" />
                                 </div>
 
                                 <div className="ops-table-wrap">
@@ -371,9 +397,7 @@ function AdminDashboard() {
                                                                 )}
                                                             </td>
                                                             <td className="ops-td-time">
-                                                                {bus.last_updated
-                                                                    ? new Date(bus.last_updated).toLocaleString()
-                                                                    : 'N/A'}
+                                                                {formatTime(bus.last_updated || bus.trip_started_at)}
                                                             </td>
                                                         </tr>
                                                     ))
@@ -401,10 +425,10 @@ function AdminDashboard() {
                                                 <div className="ops-log-body">
                                                     <div className="ops-log-top">
                                                         <span className="ops-log-type">
-                                                            {log.event_type.replace(/_/g, ' ').toUpperCase()}
+                                                            {formatEventType(log.event_type)}
                                                         </span>
                                                         <span className="ops-log-time">
-                                                            {new Date(log.created_at).toLocaleString()}
+                                                            {formatTime(log.created_at)}
                                                         </span>
                                                     </div>
                                                     <p className="ops-log-desc">{log.description}</p>
@@ -424,9 +448,10 @@ function AdminDashboard() {
 
                         {activeTab === 'analytics' && (
                             <div className="ops-analytics-grid">
+                                <div className="ops-analytics-col">
                                 <div className="ops-card">
                                     <h3>Attendance Summary</h3>
-                                    <div className="ops-att-bar" aria-hidden="true">
+                                    <div className={`ops-att-bar ${totalAttendance > 0 ? 'has-data' : ''}`} aria-hidden="true">
                                         <div className="ops-att-fill" style={{ width: `${attendancePct}%` }} />
                                     </div>
                                     <div className="ops-att-metrics">
@@ -448,32 +473,37 @@ function AdminDashboard() {
                                 </div>
 
                                 <div className="ops-card">
+                                    <h3>Recent Trip Statistics</h3>
+                                    {(analytics?.trips || []).length === 0 ? (
+                                        <p className="ops-card-empty">No completed trips yet</p>
+                                    ) : (
+                                        <div className="ops-list">
+                                            {analytics.trips.map((trip, index) => (
+                                                <div key={index} className="ops-list-row ops-trip-row">
+                                                    <strong>{trip.date}</strong>
+                                                    <span>{trip.trip_count} trips</span>
+                                                    <span>Avg delay: {trip.avg_delay?.toFixed(1) || 0} min</span>
+                                                    {trip.breakdown_count > 0 && (
+                                                        <span className="ops-badge ops-badge-error">
+                                                            {trip.breakdown_count} breakdowns
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                                </div>
+
+                                <div className="ops-card">
                                     <h3>Route Distribution</h3>
                                     <div className="ops-list">
                                         {(analytics?.routeDistribution || []).map((route, index) => (
                                             <div key={index} className="ops-list-row">
                                                 <span>{route.route_name}</span>
-                                                <span className="ops-badge ops-badge-info">
+                                                <span className="ops-list-count">
                                                     {route.student_count} students
                                                 </span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className="ops-card ops-card-wide">
-                                    <h3>Recent Trip Statistics</h3>
-                                    <div className="ops-list">
-                                        {(analytics?.trips || []).map((trip, index) => (
-                                            <div key={index} className="ops-list-row">
-                                                <strong>{trip.date}</strong>
-                                                <span>{trip.trip_count} trips</span>
-                                                <span>Avg delay: {trip.avg_delay?.toFixed(1) || 0} min</span>
-                                                {trip.breakdown_count > 0 && (
-                                                    <span className="ops-badge ops-badge-error">
-                                                        {trip.breakdown_count} breakdowns
-                                                    </span>
-                                                )}
                                             </div>
                                         ))}
                                     </div>
