@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "College Bus Tracking & Attendance System",
+    "output": ".archify/architecture-college-bus-system-20261204-202600/college-bus-system.html",
+    "quality_profile": "showcase",
+    "animation": "trace",
+    "repository": {
+      "url": "https://github.com/siddharthg-7/College-Bus-Tracking-Attendance-System.git",
+      "revision": "64d7c3607475ce1e435f266bdbee2878cd0747c4"
+    }
+  },
+  "components": [
+    {
+      "id": "driver-ui",
+      "type": "frontend",
+      "label": "Driver Dashboard",
+      "sublabel": "GPS + Offline Batch",
+      "pos": [60, 230],
+      "size": [155, 64],
+      "sources": [
+        { "path": "frontend/src/App.jsx", "line": 13, "end_line": 53 },
+        { "path": "frontend/src/services/websocket.service.js", "line": 33, "end_line": 50 }
+      ]
+    },
+    {
+      "id": "student-ui",
+      "type": "frontend",
+      "label": "Student Dashboard",
+      "sublabel": "Live Map + ETA",
+      "pos": [60, 390],
+      "size": [155, 64],
+      "sources": [
+        { "path": "frontend/src/App.jsx", "line": 12, "end_line": 51 },
+        { "path": "frontend/src/services/websocket.service.js", "line": 44, "end_line": 50 }
+      ]
+    },
+    {
+      "id": "auth-service",
+      "type": "security",
+      "label": "Auth Service",
+      "sublabel": "bcrypt + JWT",
+      "pos": [310, 70],
+      "size": [155, 64],
+      "sources": [
+        { "path": "backend/services/auth.service.js", "line": 10, "end_line": 50 },
+        { "path": "backend/server.js", "line": 101, "end_line": 138 }
+      ]
+    },
+    {
+      "id": "socket-hub",
+      "type": "messagebus",
+      "label": "Socket.IO Hub",
+      "sublabel": "Realtime Events",
+      "pos": [310, 230],
+      "size": [160, 64],
+      "sources": [
+        { "path": "backend/server.js", "line": 95, "end_line": 194 },
+        { "path": "backend/server.js", "line": 224, "end_line": 260 }
+      ]
+    },
+    {
+      "id": "redis-cache",
+      "type": "database",
+      "label": "Redis Cache",
+      "sublabel": "Upstash 600s TTL",
+      "pos": [310, 390],
+      "size": [160, 64],
+      "sources": [
+        { "path": "backend/services/cache.service.js", "line": 9, "end_line": 50 },
+        { "path": "backend/server.js", "line": 185, "end_line": 189 }
+      ]
+    },
+    {
+      "id": "express-api",
+      "type": "backend",
+      "label": "Express REST API",
+      "sublabel": "Role Routes :3000",
+      "pos": [570, 70],
+      "size": [160, 64],
+      "sources": [
+        { "path": "backend/server.js", "line": 51, "end_line": 65 }
+      ]
+    },
+    {
+      "id": "attendance-lock",
+      "type": "backend",
+      "label": "Attendance Lock",
+      "sublabel": "Graph + 10m Rule",
+      "pos": [570, 230],
+      "size": [160, 64],
+      "sources": [
+        { "path": "backend/services/attendanceLock.service.js", "line": 10, "end_line": 50 },
+        { "path": "backend/server.js", "line": 174, "end_line": 176 }
+      ]
+    },
+    {
+      "id": "admin-ui",
+      "type": "frontend",
+      "label": "Admin Dashboard",
+      "sublabel": "Fleet + Locks",
+      "pos": [830, 70],
+      "size": [155, 64],
+      "sources": [
+        { "path": "frontend/src/App.jsx", "line": 14, "end_line": 55 }
+      ]
+    },
+    {
+      "id": "sqlite-db",
+      "type": "database",
+      "label": "SQLite Database",
+      "sublabel": "better-sqlite3",
+      "pos": [830, 230],
+      "size": [155, 64],
+      "sources": [
+        { "path": "backend/services/database.service.js", "line": 10, "end_line": 45 },
+        { "path": "backend/server.js", "line": 152, "end_line": 172 }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Node.js Backend Runtime (Express + Socket.IO)",
+      "wraps": ["auth-service", "socket-hub", "express-api", "attendance-lock"]
+    }
+  ],
+  "connections": [
+    { "id": "drv-to-sock", "from": "driver-ui", "to": "socket-hub", "label": "WS GPS", "variant": "emphasis" },
+    { "id": "auth-to-sock", "from": "auth-service", "to": "socket-hub", "label": "JWT auth", "variant": "security" },
+    { "id": "sock-to-stu", "from": "socket-hub", "to": "student-ui", "label": "ETA + Loc" },
+    { "id": "sock-to-redis", "from": "socket-hub", "to": "redis-cache", "label": "600s TTL", "variant": "dashed" },
+    { "id": "sock-to-lock", "from": "socket-hub", "to": "attendance-lock", "label": "ETA check" },
+    { "id": "lock-to-db", "from": "attendance-lock", "to": "sqlite-db", "label": "SQLite R/W" },
+    { "id": "api-to-db", "from": "express-api", "to": "sqlite-db", "label": "REST SQL" },
+    { "id": "api-to-adm", "from": "express-api", "to": "admin-ui", "label": "Fleet API" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Realtime Telemetry",
+      "items": [
+        "Driver emits send-location & send-location-batch over Socket.IO",
+        "Redis (Upstash REST / local) caches live bus coordinates with 600s TTL"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Attendance & Persistence",
+      "items": [
+        "AttendanceLockService builds route Graphs and enforces the 10-min lock",
+        "SQLite (bus_tracker.db) persists users, buses, trips, stops & trip_history"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Auth & Role Routing",
+      "items": [
+        "AuthService verifies bcrypt passwords and issues JWT tokens",
+        "React Router enforces student, driver, and admin role boundaries"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "b8bc8c02-fd33-4e7f-b3e2-96f3910685d4",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\project-self-1\\real-time-bustracker\\.archify\\architecture-college-bus-system-20261204-202600\\candidate.json",
+  "output": "C:\\project-self-1\\real-time-bustracker\\.archify\\architecture-college-bus-system-20261204-202600\\college-bus-system.html",
+  "specification": {
+    "sha256": "1a04b038c6843ef954d8b04ec4d24a17911990c41ed2f8c56a9dc0f5a7d2b89b",
+    "bytes": 5471
+  },
+  "artifact": {
+    "sha256": "2c64f78fb00c55a81b32a068d5cb1e6edd8c0f003ca91803da69e558b8fd9b6c",
+    "bytes": 767183
+  }
+}
