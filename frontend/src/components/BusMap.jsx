@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import BusMapGoogle from './BusMapGoogle';
 import BusMapLeaflet from './BusMapLeaflet';
 import {
+    fetchGoogleMapsConfig,
     hasGoogleMapsKey,
     hasGoogleMapsAuthFailed,
     subscribeGoogleMapsAuthFailure
@@ -20,7 +21,17 @@ function BusMap(props) {
     );
 
     useEffect(() => {
-        return subscribeGoogleMapsAuthFailure(() => setUseFallback(true));
+        let active = true;
+        fetchGoogleMapsConfig().then(() => {
+            if (active && hasGoogleMapsKey() && !hasGoogleMapsAuthFailed()) {
+                setUseFallback(false);
+            }
+        });
+        const unsub = subscribeGoogleMapsAuthFailure(() => setUseFallback(true));
+        return () => {
+            active = false;
+            unsub();
+        };
     }, []);
 
     const handleFallback = useCallback(() => {

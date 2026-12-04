@@ -20,16 +20,37 @@ const authFailureSubscribers = new Set();
 let optionsConfigured = false;
 let loadPromise = null;
 let authFailed = false;
+let runtimeConfig = { apiKey: '', mapId: 'DEMO_MAP_ID' };
+let configFetchPromise = null;
+let configLoaded = false;
+
+export async function fetchGoogleMapsConfig() {
+    if (configLoaded) return runtimeConfig;
+    if (!configFetchPromise) {
+        configFetchPromise = fetch('/api/config/maps')
+            .then((res) => (res.ok ? res.json() : null))
+            .then((json) => {
+                if (json?.success && json.data) {
+                    runtimeConfig = {
+                        apiKey: typeof json.data.apiKey === 'string' ? json.data.apiKey.trim() : '',
+                        mapId: typeof json.data.mapId === 'string' && json.data.mapId.trim()
+                            ? json.data.mapId.trim()
+                            : 'DEMO_MAP_ID'
+                    };
+                }
+                configLoaded = true;
+                return runtimeConfig;
+            })
+            .catch(() => {
+                configLoaded = true;
+                return runtimeConfig;
+            });
+    }
+    return configFetchPromise;
+}
 
 export function getGoogleMapsConfig() {
-    const rawKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
-    const apiKey = typeof rawKey === 'string' ? rawKey.trim() : '';
-    const rawMapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID;
-    const mapId = typeof rawMapId === 'string' && rawMapId.trim()
-        ? rawMapId.trim()
-        : 'DEMO_MAP_ID';
-
-    return { apiKey, mapId };
+    return runtimeConfig;
 }
 
 export function hasGoogleMapsKey() {
@@ -71,6 +92,7 @@ function installAuthFailureHook() {
  * Returns null if no API key is configured or if auth previously failed.
  */
 export async function loadGoogleMaps() {
+    await fetchGoogleMapsConfig();
     const { apiKey, mapId } = getGoogleMapsConfig();
     if (!hasGoogleMapsKey() || authFailed) {
         return null;

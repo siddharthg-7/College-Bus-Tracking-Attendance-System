@@ -64,6 +64,16 @@ app.get('/api/health', (req, res) => {
     });
 });
 
+// Public Maps runtime configuration sourced from backend/.env
+app.get('/api/config/maps', (req, res) => {
+    const apiKey = (process.env.GOOGLE_MAPS_API_KEY || '').trim();
+    const mapId = (process.env.GOOGLE_MAPS_MAP_ID || '').trim() || 'DEMO_MAP_ID';
+    res.json({
+        success: true,
+        data: { apiKey, mapId }
+    });
+});
+
 // Serve static files from the React frontend app
 app.use(express.static(path.join(__dirname, '../frontend/dist')));
 

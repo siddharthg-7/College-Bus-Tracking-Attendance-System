@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import AdminMapGoogle from './AdminMapGoogle';
 import AdminMapLeaflet from './AdminMapLeaflet';
 import {
+    fetchGoogleMapsConfig,
     hasGoogleMapsKey,
     hasGoogleMapsAuthFailed,
     subscribeGoogleMapsAuthFailure
@@ -20,7 +21,17 @@ function AdminMap(props) {
     );
 
     useEffect(() => {
-        return subscribeGoogleMapsAuthFailure(() => setUseFallback(true));
+        let active = true;
+        fetchGoogleMapsConfig().then(() => {
+            if (active && hasGoogleMapsKey() && !hasGoogleMapsAuthFailed()) {
+                setUseFallback(false);
+            }
+        });
+        const unsub = subscribeGoogleMapsAuthFailure(() => setUseFallback(true));
+        return () => {
+            active = false;
+            unsub();
+        };
     }, []);
 
     const handleFallback = useCallback(() => {
