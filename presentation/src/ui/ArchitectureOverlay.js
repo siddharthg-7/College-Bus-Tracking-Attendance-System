@@ -67,19 +67,19 @@ export class ArchitectureOverlay {
           <button class="arch-node node-driver" data-node="driver" type="button">
             <span class="node-ico"><i data-lucide="smartphone"></i></span>
             <span class="node-name">Driver App</span>
-            <span class="node-tag">GPS · IMU</span>
+            <span class="node-tag">GPS · Sim · Cell</span>
           </button>
 
           <button class="arch-node node-route" data-node="overview" type="button">
             <span class="node-ico"><i data-lucide="git-branch"></i></span>
             <span class="node-name">ETA Engine</span>
-            <span class="node-tag">Dijkstra · Haversine</span>
+            <span class="node-tag">Dijkstra · Traffic</span>
           </button>
 
           <button class="arch-node node-core" data-node="overview" type="button">
             <span class="node-ico"><i data-lucide="radio"></i></span>
             <span class="node-name">Realtime Core</span>
-            <span class="node-tag">Socket.IO · Kalman</span>
+            <span class="node-tag">Socket.IO · Crowd GPS</span>
           </button>
 
           <button class="arch-node node-redis" data-node="admin" type="button">
@@ -90,20 +90,20 @@ export class ArchitectureOverlay {
 
           <button class="arch-node node-sqlite" data-node="student" type="button">
             <span class="node-ico"><i data-lucide="shield-check"></i></span>
-            <span class="node-name">Attendance</span>
-            <span class="node-tag">SQLite 10m Lock</span>
+            <span class="node-name">AI Trust Score</span>
+            <span class="node-tag">0–100 · Anti-Spoof</span>
           </button>
 
           <button class="arch-node node-student" data-node="student" type="button">
             <span class="node-ico"><i data-lucide="graduation-cap"></i></span>
             <span class="node-name">Student App</span>
-            <span class="node-tag">Live Map · ETA</span>
+            <span class="node-tag">ETA · Crowd Opt-In</span>
           </button>
 
           <button class="arch-node node-admin" data-node="admin" type="button">
             <span class="node-ico"><i data-lucide="layout-dashboard"></i></span>
             <span class="node-name">Admin Ops</span>
-            <span class="node-tag">Fleet · Logs</span>
+            <span class="node-tag">Fleet · Trust Flags</span>
           </button>
         </div>
 

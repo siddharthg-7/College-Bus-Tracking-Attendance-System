@@ -14,7 +14,7 @@ import {
     createBusPopupHtml
 } from '../services/mapUtils';
 
-function AdminMapLeaflet({ buses = [], height = '500px' }) {
+function AdminMapLeaflet({ buses = [], height = '500px', selectedBusId = null }) {
     const mapRef = useRef(null);
     const mapInstanceRef = useRef(null);
     const busMarkersRef = useRef(new Map());
@@ -133,6 +133,14 @@ function AdminMapLeaflet({ buses = [], height = '500px' }) {
             }
         });
     }, [buses]);
+
+    useEffect(() => {
+        if (!mapInstanceRef.current || !selectedBusId) return;
+        const marker = busMarkersRef.current.get(selectedBusId);
+        if (!marker) return;
+        mapInstanceRef.current.setView(marker.getLatLng(), 15, { animate: true });
+        marker.openPopup();
+    }, [selectedBusId]);
 
     return (
         <div className="admin-map-container">

@@ -7,6 +7,7 @@ const express = require('express');
 const router = express.Router();
 const { getInstance } = require('../services/database.service');
 const attendanceLockService = require('../services/attendanceLock.service');
+const attendanceTrustService = require('../services/attendanceTrust.service');
 const notificationService = require('../services/notification.service');
 const { authenticate, authorize } = require('../middleware/auth.middleware');
 
@@ -321,7 +322,7 @@ router.get('/bus-location', authenticate, authorize('student'), async (req, res,
 router.post('/attendance', authenticate, authorize('student'), async (req, res, next) => {
     try {
         const studentId = req.user.id;
-        const { status } = req.body; // 'present' or 'absent'
+        const { status, location } = req.body; // 'present' or 'absent'
 
         if (!status || !['present', 'absent'].includes(status)) {
             return res.status(400).json({
@@ -367,6 +368,33 @@ router.post('/attendance', authenticate, authorize('student'), async (req, res, 
             studentStop.stop_id
         );
 
+        let trust = null;
+        if (result.success && status === 'present') {
+            const stopRow = db.queryOne(
+                'SELECT id, name, latitude, longitude FROM stops WHERE id = ?',
+                [studentStop.stop_id]
+            );
+            if (stopRow) {
+                trust = attendanceTrustService.evaluateAndLog({
+                    studentId,
+                    stop: stopRow,
+                    etaMinutes: stopEtaInfo?.eta ?? null,
+                    location: location || null
+                });
+                if (trust.verdict === 'flagged') {
+                    db.execute(
+                        `INSERT INTO logs (trip_id, event_type, description, metadata)
+                         VALUES (?, 'attendance_flagged', ?, ?)`,
+                        [
+                            trip ? trip.id : null,
+                            `Low boarding trust score (${trust.trustScore}/100) at ${stopRow.name}: ${trust.reason}`,
+                            JSON.stringify({ studentId, stopId: stopRow.id, trustScore: trust.trustScore })
+                        ]
+                    );
+                }
+            }
+        }
+
         return res.json({
             success: result.success,
             message: result.message,
@@ -375,7 +403,8 @@ router.post('/attendance', authenticate, authorize('student'), async (req, res, 
                 eta: stopEtaInfo?.eta ?? null,
                 trafficDelayMin: stopEtaInfo?.trafficDelayMin ?? 0,
                 isLocked: stopEtaInfo?.isLocked ?? !result.success,
-                etaSource
+                etaSource,
+                trust
             }
         });
     } catch (error) {

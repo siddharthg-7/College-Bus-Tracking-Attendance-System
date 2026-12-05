@@ -7,6 +7,8 @@ const assert = require('assert');
 const { getInstance } = require('../services/database.service');
 const attendanceLockService = require('../services/attendanceLock.service');
 const crowdLocationService = require('../services/crowdLocation.service');
+const attendanceTrustService = require('../services/attendanceTrust.service');
+const sustainabilityIntelligenceService = require('../services/sustainabilityIntelligence.service');
 
 const db = getInstance();
 
@@ -73,4 +75,32 @@ const sched = crowdLocationService.estimateFromSchedule(route.id, {
 }, 30);
 assert(Number.isFinite(sched?.latitude) && sched?.source === 'schedule_estimate', 'Expected schedule interpolation fallback');
 
-console.log(`CORE_VERIFY_OK: WAL=${jm}, routes=ok, stops=${stops.length}, fallbackEta=${fallbackEta}m, resilience=ok`);
+// 4. AI Attendance Trust scoring: reachable vs unreachable/spoofed
+const testStudent = db.queryOne("SELECT id FROM users WHERE role = 'student' LIMIT 1");
+assert(testStudent, 'Expected at least 1 student in database');
+
+const verifiedTrust = attendanceTrustService.evaluateAndLog({
+    studentId: testStudent.id,
+    stop: firstStop,
+    etaMinutes: 12,
+    location: { latitude: firstStop.latitude, longitude: firstStop.longitude, accuracy: 18 }
+});
+assert.strictEqual(verifiedTrust.verdict, 'verified', `Expected verified trust, got ${verifiedTrust.verdict}`);
+
+const flaggedTrust = attendanceTrustService.evaluateAndLog({
+    studentId: testStudent.id,
+    stop: firstStop,
+    etaMinutes: 4,
+    location: { latitude: firstStop.latitude + 0.06, longitude: firstStop.longitude + 0.06, accuracy: 1.0 }
+});
+assert.strictEqual(flaggedTrust.verdict, 'flagged', `Expected flagged trust for unreachable + synthetic accuracy, got ${flaggedTrust.verdict}`);
+
+// Clean up synthetic test logs
+db.execute("DELETE FROM attendance_trust_logs WHERE student_id = ? AND reason LIKE '%Synthetic GPS%' OR (student_id = ? AND confirm_distance_m = 0)", [testStudent.id, testStudent.id]);
+
+// 5. Sustainability Intelligence Engine
+const intel = sustainabilityIntelligenceService.computeRouteIntelligence();
+assert(intel.routes.length > 0, 'Expected route intelligence entries');
+assert(Number.isFinite(intel.summary.totalExpectedBoarders), 'Expected numeric predicted boarders');
+
+console.log(`CORE_VERIFY_OK: WAL=${jm}, routes=${intel.routes.length}, stops=${stops.length}, fallbackEta=${fallbackEta}m, trust=${verifiedTrust.trustScore}/${flaggedTrust.trustScore}, co2Potential=${intel.summary.totalEstCo2SavedKg}kg`);

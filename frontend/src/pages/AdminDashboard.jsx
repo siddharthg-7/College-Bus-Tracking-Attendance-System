@@ -1,30 +1,115 @@
 /**
  * Admin Dashboard Component
- * Fleet operations, live map, activity logs, and attendance analytics
+ * Fleet operations, live map, TanStack Data Table, Command (⌘K), Sheet drawer,
+ * Recharts analytics, and AI Attendance Trust & Anomaly Monitor.
  */
 
 import { useState, useEffect, useRef, useMemo } from 'react';
 import {
-    FaBus,
-    FaClipboardList,
-    FaChartBar,
-    FaExclamationTriangle,
-    FaClock,
-    FaLock,
-    FaRegFileAlt,
-    FaHourglassHalf,
-    FaPlayCircle,
-    FaFlagCheckered,
-    FaMapMarkerAlt,
-    FaSyncAlt,
-    FaSearch
-} from 'react-icons/fa';
-import { useAuth } from '../context/AuthContext';
+    useReactTable,
+    getCoreRowModel,
+    getSortedRowModel,
+    getPaginationRowModel,
+    flexRender
+} from '@tanstack/react-table';
+import {
+    BarChart,
+    Bar,
+    Cell,
+    LineChart,
+    Line,
+    XAxis,
+    YAxis,
+    CartesianGrid,
+    ResponsiveContainer,
+    Tooltip as RechartsTooltip
+} from 'recharts';
+import { motion } from 'framer-motion';
+import { toast } from 'sonner';
+import {
+    Bus,
+    Search,
+    RefreshCw,
+    LogOut,
+    MoreHorizontal,
+    MapPin,
+    Eye,
+    ArrowUpDown,
+    AlertTriangle,
+    Clock,
+    Lock,
+    PlayCircle,
+    Flag,
+    FileText,
+    ChevronLeft,
+    ChevronRight,
+    ShieldAlert,
+    Leaf,
+    Check,
+    X
+} from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 import axios from 'axios';
-import AdminMap from '../components/AdminMap';
-import websocketService from '../services/websocket.service';
-import { AppShell, Badge, Button, StatCard } from '../components/ui';
-import './AdminDashboard.css';
+import AdminMap from '@/components/AdminMap';
+import websocketService from '@/services/websocket.service';
+import { Button } from '@/components/ui/button';
+import { RippleButton } from '@/components/ui/ripple-button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { Progress } from '@/components/ui/progress';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { HoverCard, HoverCardTrigger, HoverCardContent } from '@/components/ui/hover-card';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
+import { Toaster } from '@/components/ui/sonner';
+import {
+    Table,
+    TableHeader,
+    TableBody,
+    TableRow,
+    TableHead,
+    TableCell
+} from '@/components/ui/table';
+import {
+    Sheet,
+    SheetContent,
+    SheetHeader,
+    SheetTitle,
+    SheetDescription
+} from '@/components/ui/sheet';
+import {
+    CommandDialog,
+    CommandInput,
+    CommandList,
+    CommandEmpty,
+    CommandGroup,
+    CommandItem
+} from '@/components/ui/command';
+import {
+    DropdownMenu,
+    DropdownMenuTrigger,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator
+} from '@/components/ui/dropdown-menu';
+import {
+    AlertDialog,
+    AlertDialogContent,
+    AlertDialogHeader,
+    AlertDialogFooter,
+    AlertDialogTitle,
+    AlertDialogDescription,
+    AlertDialogAction,
+    AlertDialogCancel
+} from '@/components/ui/alert-dialog';
+import { NumberTicker } from '@/components/ui/number-ticker';
+import { AnimatedList } from '@/components/ui/animated-list';
 
 // SQLite returns "YYYY-MM-DD HH:MM:SS" in UTC with no zone; mark it UTC so local time is right
 const toDate = (value) => {
@@ -59,16 +144,48 @@ function AdminDashboard() {
     const [buses, setBuses] = useState([]);
     const [logs, setLogs] = useState([]);
     const [analytics, setAnalytics] = useState(null);
+    const [intelligence, setIntelligence] = useState(null);
+    const [decisions, setDecisions] = useState({});
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [pollError, setPollError] = useState(false);
     const [wsConnected, setWsConnected] = useState(() => websocketService.isConnected());
+
     const [activeTab, setActiveTab] = useState('overview');
     const [fleetSearch, setFleetSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [logFilter, setLogFilter] = useState('all');
 
+    // Interactive overlays
+    const [commandOpen, setCommandOpen] = useState(false);
+    const [logoutOpen, setLogoutOpen] = useState(false);
+    const [selectedBus, setSelectedBus] = useState(null);
+    const [focusedBusId, setFocusedBusId] = useState(null);
+    const [sorting, setSorting] = useState([]);
+    const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 640 : false));
+
     const locationBufferRef = useRef(new Map());
+    const busesRef = useRef([]);
+
+    useEffect(() => {
+        busesRef.current = buses;
+    }, [buses]);
+
+    useEffect(() => {
+        const onResize = () => setIsMobile(window.innerWidth < 640);
+        const onKeyDown = (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                setCommandOpen((open) => !open);
+            }
+        };
+        window.addEventListener('resize', onResize);
+        window.addEventListener('keydown', onKeyDown);
+        return () => {
+            window.removeEventListener('resize', onResize);
+            window.removeEventListener('keydown', onKeyDown);
+        };
+    }, []);
 
     useEffect(() => {
         const unsubConnect = websocketService.onConnect(() => setWsConnected(true));
@@ -122,6 +239,24 @@ function AdminDashboard() {
 
             setLogs((prevLogs) => [newLog, ...prevLogs].slice(0, 50));
 
+            if (notification.type === 'breakdown' || notification.type === 'sos') {
+                const matchedBus = busesRef.current.find(
+                    (b) => notification.busId === b.id || (notification.message || '').includes(b.bus_number)
+                );
+                toast.error(notification.title || 'Fleet Alert', {
+                    description: notification.message,
+                    action: matchedBus
+                        ? {
+                              label: 'View',
+                              onClick: () => {
+                                  setSelectedBus(matchedBus);
+                                  setFocusedBusId(matchedBus.id);
+                              }
+                          }
+                        : undefined
+                });
+            }
+
             if (['breakdown', 'trip_start', 'trip_started', 'trip_ended'].includes(notification.type)) {
                 fetchDashboardData();
             }
@@ -136,14 +271,18 @@ function AdminDashboard() {
                 headers: { Authorization: `Bearer ${authToken}` }
             };
 
-            const [statsRes, busesRes, logsRes, analyticsRes] = await Promise.all([
+            const [statsRes, busesRes, logsRes, analyticsRes, intelRes] = await Promise.all([
                 axios.get('/api/admin/dashboard', config),
                 axios.get('/api/admin/buses', config),
                 axios.get('/api/admin/logs?limit=50', config),
-                axios.get('/api/admin/analytics', config)
+                axios.get('/api/admin/analytics', config),
+                axios.get('/api/admin/intelligence', config).catch(() => ({ data: { data: null } }))
             ]);
 
             setStats(statsRes.data.data);
+            if (intelRes?.data?.data) {
+                setIntelligence(intelRes.data.data);
+            }
 
             const busesFromApi = busesRes.data.data.map((bus) => {
                 const buffered = locationBufferRef.current.get(bus.id);
@@ -177,6 +316,15 @@ function AdminDashboard() {
         }
     };
 
+    const statusCounts = useMemo(() => {
+        const counts = { all: buses.length, active: 0, idle: 0, maintenance: 0, breakdown: 0 };
+        buses.forEach((b) => {
+            const st = b.status || 'idle';
+            if (counts[st] !== undefined) counts[st] += 1;
+        });
+        return counts;
+    }, [buses]);
+
     const filteredBuses = useMemo(() => {
         const q = fleetSearch.trim().toLowerCase();
         return buses.filter((bus) => {
@@ -204,44 +352,222 @@ function AdminDashboard() {
     const getBusStatusBadge = (status) => {
         switch (status) {
             case 'active':
-                return <span className="ops-badge ops-badge-success">Active</span>;
+                return <Badge variant="success">Active</Badge>;
             case 'breakdown':
-                return <span className="ops-badge ops-badge-error">Breakdown</span>;
+                return <Badge variant="destructive">Breakdown</Badge>;
             case 'maintenance':
-                return <span className="ops-badge ops-badge-warning">Maintenance</span>;
+                return <Badge variant="warning">Maintenance</Badge>;
             default:
-                return <span className="ops-badge ops-badge-neutral">Idle</span>;
+                return <Badge variant="secondary">Idle</Badge>;
         }
     };
 
     const getEventIcon = (eventType) => {
         switch (eventType) {
-            case 'trip_started': return <FaPlayCircle />;
-            case 'trip_ended': return <FaFlagCheckered />;
-            case 'breakdown': return <FaExclamationTriangle />;
-            case 'delay_updated': return <FaClock />;
-            case 'bus_arrival': return <FaMapMarkerAlt />;
-            case 'attendance_locked': return <FaLock />;
-            default: return <FaRegFileAlt />;
+            case 'trip_started':
+                return <PlayCircle className="h-4 w-4 text-emerald-600" />;
+            case 'trip_ended':
+                return <Flag className="h-4 w-4 text-slate-600" />;
+            case 'breakdown':
+                return <AlertTriangle className="h-4 w-4 text-red-600" />;
+            case 'delay_updated':
+                return <Clock className="h-4 w-4 text-amber-600" />;
+            case 'bus_arrival':
+                return <MapPin className="h-4 w-4 text-blue-600" />;
+            case 'attendance_locked':
+                return <Lock className="h-4 w-4 text-slate-600" />;
+            case 'attendance_flagged':
+                return <ShieldAlert className="h-4 w-4 text-amber-600" />;
+            default:
+                return <FileText className="h-4 w-4 text-slate-500" />;
         }
     };
 
+    const jumpToBus = (bus, openSheet = false) => {
+        setActiveTab('overview');
+        setFocusedBusId(bus.id);
+        if (openSheet) setSelectedBus(bus);
+    };
+
+    const exportEsgCsv = () => {
+        if (!intelligence?.routes?.length) return;
+        const headers = ['Route', 'Bus', 'Assigned', 'Predicted Demand', 'Expected Boarders', 'Boarding Prob %', 'Utilization %', 'Recommendation', 'Est Fuel Saved (L)', 'Est CO2 Saved (kg)'];
+        const rows = intelligence.routes.map((r) => [
+            `"${r.routeName}"`,
+            `"${r.busNumber}"`,
+            r.assignedStudents,
+            r.predictedDemand,
+            r.expectedBoarders,
+            r.boardingProbabilityPct,
+            r.utilizationPct,
+            `"${r.recommendedVehicle}"`,
+            r.estFuelSavedL,
+            r.estCo2SavedKg
+        ]);
+        const csv = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `routelock_esg_report_${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        toast.success('Exported Campus ESG Sustainability CSV');
+    };
+
+    const handleRecommendationDecision = async (route, decision) => {
+        try {
+            const authToken = localStorage.getItem('token');
+            await axios.post(
+                '/api/admin/intelligence/decision',
+                {
+                    routeId: route.routeId,
+                    recommendation: route.recommendedVehicle,
+                    decision
+                },
+                { headers: { Authorization: `Bearer ${authToken}` } }
+            );
+            setDecisions((prev) => ({ ...prev, [route.routeId]: decision }));
+            toast.success(`${route.routeName}: Recommendation ${decision}`);
+            fetchDashboardData();
+        } catch (err) {
+            toast.error('Failed to record decision');
+        }
+    };
+
+    const columns = useMemo(
+        () => [
+            {
+                accessorKey: 'bus_number',
+                header: ({ column }) => (
+                    <button
+                        type="button"
+                        className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900"
+                        onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+                    >
+                        Bus <ArrowUpDown className="h-3.5 w-3.5" />
+                    </button>
+                ),
+                cell: ({ row }) => <span className="font-semibold text-slate-900">{row.original.bus_number}</span>
+            },
+            {
+                accessorKey: 'route_name',
+                header: ({ column }) => (
+                    <button
+                        type="button"
+                        className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900"
+                        onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+                    >
+                        Route <ArrowUpDown className="h-3.5 w-3.5" />
+                    </button>
+                ),
+                cell: ({ row }) => row.original.route_name || '—'
+            },
+            {
+                accessorKey: 'driver_name',
+                header: 'Driver',
+                cell: ({ row }) => row.original.driver_name || <span className="text-slate-400">Unassigned</span>
+            },
+            {
+                accessorKey: 'status',
+                header: ({ column }) => (
+                    <button
+                        type="button"
+                        className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900"
+                        onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+                    >
+                        Status <ArrowUpDown className="h-3.5 w-3.5" />
+                    </button>
+                ),
+                cell: ({ row }) => getBusStatusBadge(row.original.status)
+            },
+            {
+                accessorKey: 'last_updated',
+                header: 'Updated',
+                cell: ({ row }) => (
+                    <span className="text-xs text-slate-500 tabular-nums">
+                        {row.original.last_updated ? formatTime(row.original.last_updated) : '—'}
+                    </span>
+                )
+            },
+            {
+                id: 'actions',
+                header: '',
+                cell: ({ row }) => {
+                    const bus = row.original;
+                    return (
+                        <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" aria-label={`Actions for ${bus.bus_number}`}>
+                                        <MoreHorizontal className="h-4 w-4" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem onClick={() => jumpToBus(bus, false)}>
+                                        <MapPin className="h-4 w-4 text-blue-600" />
+                                        View on map
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => setSelectedBus(bus)}>
+                                        <Eye className="h-4 w-4 text-slate-600" />
+                                        Bus details
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                    );
+                }
+            }
+        ],
+        []
+    );
+
+    const table = useReactTable({
+        data: filteredBuses,
+        columns,
+        state: { sorting },
+        onSortingChange: setSorting,
+        getCoreRowModel: getCoreRowModel(),
+        getSortedRowModel: getSortedRowModel(),
+        getPaginationRowModel: getPaginationRowModel(),
+        initialState: { pagination: { pageSize: 10 } }
+    });
+
     if (loading) {
         return (
-            <div className="dashboard-loading">
-                <div className="spin"><FaHourglassHalf /></div>
-                <p>Loading fleet operations...</p>
+            <div className="min-h-screen bg-slate-50 p-6">
+                <div className="mx-auto max-w-[1440px] space-y-6">
+                    <div className="flex items-center justify-between">
+                        <Skeleton className="h-10 w-56" />
+                        <Skeleton className="h-9 w-40" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
+                        {Array.from({ length: 6 }).map((_, i) => (
+                            <Skeleton key={i} className="h-24 rounded-xl" />
+                        ))}
+                    </div>
+                    <Skeleton className="h-[360px] w-full rounded-xl" />
+                    <Skeleton className="h-[260px] w-full rounded-xl" />
+                </div>
             </div>
         );
     }
 
     if (!stats) {
         return (
-            <div className="dashboard-error">
-                <h2><FaExclamationTriangle /> Unable to load fleet data</h2>
-                <button type="button" className="btn btn-primary" onClick={() => fetchDashboardData(true)}>
-                    Retry
-                </button>
+            <div className="min-h-screen bg-slate-50 p-8 flex items-center justify-center">
+                <Alert variant="destructive" className="max-w-md">
+                    <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
+                    <div className="flex-1">
+                        <AlertTitle>Unable to load fleet data</AlertTitle>
+                        <AlertDescription className="mb-3">
+                            Could not connect to the fleet operations backend.
+                        </AlertDescription>
+                        <Button size="sm" onClick={() => fetchDashboardData(true)}>
+                            Retry
+                        </Button>
+                    </div>
+                </Alert>
             </div>
         );
     }
@@ -250,279 +576,754 @@ function AdminDashboard() {
     const totalAttendance = analytics?.attendance?.total_records || 0;
     const attendancePct = totalAttendance > 0 ? Math.round((presentCount / totalAttendance) * 100) : 0;
 
+    const routeChartData = (analytics?.routeDistribution || []).map((r) => ({
+        name: r.route_name,
+        students: r.student_count || 0
+    }));
+    const maxRouteStudents = Math.max(0, ...routeChartData.map((r) => r.students));
+
+    const tripChartData = [...(analytics?.trips || [])].reverse().map((t) => ({
+        date: t.date,
+        trips: t.trip_count || 0,
+        delay: Number((t.avg_delay || 0).toFixed(1))
+    }));
+
+    const kpiCards = [
+        {
+            label: 'Total Buses',
+            value: stats.totalBuses,
+            sub: `${stats.activeBuses} active`,
+            hover: `Active: ${statusCounts.active} · Idle: ${statusCounts.idle} · Maint: ${statusCounts.maintenance} · Breakdown: ${statusCounts.breakdown}`
+        },
+        {
+            label: 'Active Trips',
+            value: stats.activeTrips,
+            sub: 'On route now',
+            hover: buses.filter((b) => b.status === 'active').map((b) => b.bus_number).join(', ') || 'No active trips right now'
+        },
+        {
+            label: 'Routes',
+            value: stats.totalRoutes,
+            sub: 'Operational',
+            hover: `${routeChartData.length} active campus corridors configured`
+        },
+        {
+            label: 'Drivers',
+            value: stats.totalDrivers,
+            sub: 'Assigned fleet',
+            hover: `${buses.filter((b) => b.driver_name).length} drivers linked to vehicles`
+        },
+        {
+            label: 'Students',
+            value: stats.totalStudents,
+            sub: 'Registered',
+            hover: 'Total students enrolled across campus routes'
+        },
+        {
+            label: "Today's Attendance",
+            value: presentCount,
+            sub: `of ${totalAttendance} (${attendancePct}%)`,
+            hover: `${presentCount} confirmed present out of ${totalAttendance} records today`
+        }
+    ];
+
     return (
-        <AppShell
-            icon={<FaBus />}
-            title="Fleet Operations"
-            subtitle="Campus bus tracking, route status, and attendance locks"
-            statusDot={
-                <Badge tone={wsConnected ? 'success' : 'danger'}>
-                    {wsConnected ? 'Live' : 'Offline'}
-                </Badge>
-            }
-            actions={
-                <>
-                    {pollError && <Badge tone="warning">Sync delayed</Badge>}
-                    <Button
-                        variant="secondary"
-                        onClick={() => fetchDashboardData(true)}
-                        disabled={refreshing}
-                    >
-                        <FaSyncAlt className={refreshing ? 'spin' : ''} />
-                        <span>{refreshing ? 'Refreshing' : 'Refresh'}</span>
-                    </Button>
-                    <Button variant="primary" onClick={logout}>
-                        Logout
-                    </Button>
-                </>
-            }
-        >
-                <section className="ops-kpi-grid" aria-label="Fleet summary">
-                    <StatCard tone="blue" label="Total Buses" value={stats.totalBuses} sub={`${stats.activeBuses} active`} />
-                    <StatCard tone="green" label="Active Trips" value={stats.activeTrips} sub="On route now" />
-                    <StatCard tone="slate" label="Routes" value={stats.totalRoutes} sub="Operational" />
-                    <StatCard tone="slate" label="Drivers" value={stats.totalDrivers} sub="Assigned fleet" />
-                    <StatCard tone="blue" label="Students" value={stats.totalStudents} sub="Registered" />
-                    <StatCard tone="green" label="Today's Attendance" value={presentCount} sub={`of ${totalAttendance} (${attendancePct}%)`} />
-                </section>
+        <TooltipProvider delayDuration={200}>
+            <div className="min-h-screen bg-slate-50 text-slate-900">
+                <Toaster position="top-right" />
 
-                <section className="ops-workspace">
-                    <div className="ops-tabs" role="tablist" aria-label="Operations views">
-                        <button
-                            type="button"
-                            role="tab"
-                            aria-selected={activeTab === 'overview'}
-                            className={`ops-tab ${activeTab === 'overview' ? 'active' : ''}`}
-                            onClick={() => setActiveTab('overview')}
-                        >
-                            <FaBus /> <span>Fleet &amp; Map</span>
-                        </button>
-                        <button
-                            type="button"
-                            role="tab"
-                            aria-selected={activeTab === 'logs'}
-                            className={`ops-tab ${activeTab === 'logs' ? 'active' : ''}`}
-                            onClick={() => setActiveTab('logs')}
-                        >
-                            <FaClipboardList /> <span>Activity Logs</span>
-                            <span className="ops-tab-count">{logs.length}</span>
-                        </button>
-                        <button
-                            type="button"
-                            role="tab"
-                            aria-selected={activeTab === 'analytics'}
-                            className={`ops-tab ${activeTab === 'analytics' ? 'active' : ''}`}
-                            onClick={() => setActiveTab('analytics')}
-                        >
-                            <FaChartBar /> <span>Analytics</span>
-                        </button>
-                    </div>
-
-                    <div className="ops-panel">
-                        {activeTab === 'overview' && (
-                            <div className="ops-fleet-view">
-                                <div className="ops-map-wrap">
-                                    <div className="ops-section-head">
-                                        <h2>Live Fleet Map</h2>
-                                        <span className="ops-section-note">{filteredBuses.length} of {buses.length} vehicles</span>
-                                    </div>
-                                    <AdminMap buses={filteredBuses} height="clamp(280px, 45vh, 420px)" />
+                {/* Sticky Header */}
+                <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+                    <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-6 py-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white">
+                                <Bus className="h-4 w-4" />
+                            </div>
+                            <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                    <h1 className="text-lg font-semibold tracking-tight text-slate-900">
+                                        Fleet Operations
+                                    </h1>
+                                    <Badge variant={wsConnected ? 'success' : 'secondary'}>
+                                        <span
+                                            className={`h-2 w-2 rounded-full ${
+                                                wsConnected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+                                            }`}
+                                        />
+                                        {wsConnected ? 'Live' : 'Reconnecting'}
+                                    </Badge>
                                 </div>
+                                <p className="truncate text-xs text-slate-500">
+                                    Campus bus tracking, route status, and AI attendance trust
+                                </p>
+                            </div>
+                        </div>
 
-                                <div className="ops-table-wrap">
-                                    <div className="ops-table-toolbar">
-                                        <h2>Fleet Status</h2>
-                                        <div className="ops-toolbar-controls">
-                                            <div className="ops-search">
-                                                <FaSearch />
-                                                <input
-                                                    type="text"
-                                                    placeholder="Search bus, route, driver..."
-                                                    value={fleetSearch}
-                                                    onChange={(e) => setFleetSearch(e.target.value)}
-                                                />
+                        <div className="flex items-center gap-2 shrink-0">
+                            {pollError && <Badge variant="warning">Sync delayed</Badge>}
+
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setCommandOpen(true)}
+                                        className="hidden sm:inline-flex text-slate-600"
+                                    >
+                                        <Search className="h-3.5 w-3.5" />
+                                        <span>Search</span>
+                                        <kbd className="ml-1 rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
+                                            ⌘K
+                                        </kbd>
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Jump to any bus, route, or driver</TooltipContent>
+                            </Tooltip>
+
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <RippleButton
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => fetchDashboardData(true)}
+                                        disabled={refreshing}
+                                    >
+                                        <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+                                        <span>{refreshing ? 'Refreshing' : 'Refresh'}</span>
+                                    </RippleButton>
+                                </TooltipTrigger>
+                                <TooltipContent>Refresh fleet metrics and logs</TooltipContent>
+                            </Tooltip>
+
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="sm" className="gap-2 pl-1.5 pr-2.5">
+                                        <Avatar className="h-7 w-7">
+                                            <AvatarFallback>AD</AvatarFallback>
+                                        </Avatar>
+                                        <span className="hidden sm:inline text-sm font-medium text-slate-700">Admin</span>
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuLabel>Fleet Administrator</DropdownMenuLabel>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                        className="text-red-600 focus:bg-red-50 focus:text-red-700"
+                                        onClick={() => setLogoutOpen(true)}
+                                    >
+                                        <LogOut className="h-4 w-4" />
+                                        Logout
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                    </div>
+                </header>
+
+                <main className="mx-auto max-w-[1440px] space-y-5 px-6 py-5">
+                    {/* 6 Stat Cards with NumberTicker + HoverCard */}
+                    <section className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6" aria-label="Fleet summary">
+                        {kpiCards.map((kpi) => (
+                            <HoverCard key={kpi.label} openDelay={150}>
+                                <HoverCardTrigger asChild>
+                                    <Card className="cursor-default transition-colors hover:border-slate-300">
+                                        <CardHeader className="p-4 pb-1">
+                                            <CardTitle className="text-xs font-medium text-slate-500">
+                                                {kpi.label}
+                                            </CardTitle>
+                                        </CardHeader>
+                                        <CardContent className="p-4 pt-0">
+                                            <div className="text-2xl font-semibold text-slate-900">
+                                                <NumberTicker value={kpi.value} />
                                             </div>
-                                            <div className="ops-filter-group" role="group" aria-label="Filter by status">
-                                                {['all', 'active', 'idle', 'maintenance', 'breakdown'].map((st) => (
-                                                    <button
-                                                        key={st}
-                                                        type="button"
-                                                        className={`ops-filter-btn ${statusFilter === st ? 'active' : ''}`}
-                                                        onClick={() => setStatusFilter(st)}
+                                            <p className="mt-1 text-xs text-slate-500">{kpi.sub}</p>
+                                        </CardContent>
+                                    </Card>
+                                </HoverCardTrigger>
+                                <HoverCardContent>
+                                    <div className="text-xs font-semibold text-slate-900 mb-1">{kpi.label} Breakdown</div>
+                                    <p className="text-xs text-slate-600 leading-relaxed">{kpi.hover}</p>
+                                </HoverCardContent>
+                            </HoverCard>
+                        ))}
+                    </section>
+
+                    {/* Main Workspace Tabs */}
+                    <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                        <TabsList>
+                            {[
+                                { id: 'overview', label: 'Fleet & Map' },
+                                { id: 'logs', label: `Activity Logs (${logs.length})` },
+                                { id: 'analytics', label: 'Analytics' },
+                                { id: 'sustainability', label: 'AI Sustainability' }
+                            ].map((t) => (
+                                <TabsTrigger key={t.id} value={t.id} className="relative">
+                                    <span>{t.label}</span>
+                                    {activeTab === t.id && (
+                                        <motion.div
+                                            layoutId="admin-tab-underline"
+                                            className="absolute inset-x-2 -bottom-[3px] h-[2px] rounded-full bg-blue-600"
+                                        />
+                                    )}
+                                </TabsTrigger>
+                            ))}
+                        </TabsList>
+
+                        {/* Tab 1: Fleet & Map */}
+                        <TabsContent value="overview" className="space-y-4">
+                            <Card>
+                                <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100 py-3">
+                                    <CardTitle className="text-base">Live Fleet Map</CardTitle>
+                                    <span className="text-xs text-slate-500 tabular-nums">
+                                        {filteredBuses.length} of {buses.length} vehicles
+                                    </span>
+                                </CardHeader>
+                                <CardContent className="p-3">
+                                    <AdminMap
+                                        buses={filteredBuses}
+                                        selectedBusId={focusedBusId}
+                                        height="clamp(280px, 44vh, 420px)"
+                                    />
+                                </CardContent>
+                            </Card>
+
+                            <Card>
+                                <CardHeader className="flex flex-col gap-3 border-b border-slate-100 py-3.5 md:flex-row md:items-center md:justify-between">
+                                    <CardTitle className="text-base">Fleet Status</CardTitle>
+                                    <div className="flex flex-wrap items-center gap-2.5">
+                                        <div className="relative w-full sm:w-60">
+                                            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                                            <Input
+                                                placeholder="Search bus, route, driver..."
+                                                value={fleetSearch}
+                                                onChange={(e) => setFleetSearch(e.target.value)}
+                                                className="pl-8 h-8 text-xs"
+                                            />
+                                        </div>
+                                        <ToggleGroup
+                                            type="single"
+                                            value={statusFilter}
+                                            onValueChange={(val) => val && setStatusFilter(val)}
+                                        >
+                                            {['all', 'active', 'idle', 'maintenance', 'breakdown'].map((st) => (
+                                                <ToggleGroupItem key={st} value={st}>
+                                                    <span className="capitalize">{st}</span>
+                                                    <span className="text-[11px] text-slate-400 tabular-nums">
+                                                        {statusCounts[st]}
+                                                    </span>
+                                                </ToggleGroupItem>
+                                            ))}
+                                        </ToggleGroup>
+                                    </div>
+                                </CardHeader>
+
+                                <CardContent className="p-0">
+                                    <Table>
+                                        <TableHeader>
+                                            {table.getHeaderGroups().map((hg) => (
+                                                <TableRow key={hg.id}>
+                                                    {hg.headers.map((header) => (
+                                                        <TableHead key={header.id}>
+                                                            {header.isPlaceholder
+                                                                ? null
+                                                                : flexRender(header.column.columnDef.header, header.getContext())}
+                                                        </TableHead>
+                                                    ))}
+                                                </TableRow>
+                                            ))}
+                                        </TableHeader>
+                                        <TableBody>
+                                            {table.getRowModel().rows.length === 0 ? (
+                                                <TableRow>
+                                                    <TableCell colSpan={columns.length} className="h-24 text-center text-slate-500">
+                                                        No buses match the current filter.
+                                                    </TableCell>
+                                                </TableRow>
+                                            ) : (
+                                                table.getRowModel().rows.map((row) => (
+                                                    <TableRow
+                                                        key={row.id}
+                                                        className="cursor-pointer"
+                                                        onClick={() => setSelectedBus(row.original)}
                                                     >
-                                                        {st.charAt(0).toUpperCase() + st.slice(1)}
-                                                    </button>
-                                                ))}
+                                                        {row.getVisibleCells().map((cell) => (
+                                                            <TableCell key={cell.id}>
+                                                                {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                                            </TableCell>
+                                                        ))}
+                                                    </TableRow>
+                                                ))
+                                            )}
+                                        </TableBody>
+                                    </Table>
+
+                                    {table.getPageCount() > 1 && (
+                                        <div className="flex items-center justify-between border-t border-slate-100 px-4 py-2.5 text-xs text-slate-500">
+                                            <span className="tabular-nums">
+                                                Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()}
+                                            </span>
+                                            <div className="flex items-center gap-1.5">
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => table.previousPage()}
+                                                    disabled={!table.getCanPreviousPage()}
+                                                >
+                                                    <ChevronLeft className="h-3.5 w-3.5" /> Prev
+                                                </Button>
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => table.nextPage()}
+                                                    disabled={!table.getCanNextPage()}
+                                                >
+                                                    Next <ChevronRight className="h-3.5 w-3.5" />
+                                                </Button>
                                             </div>
                                         </div>
-                                    </div>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        </TabsContent>
 
-                                    <div className="table-responsive">
-                                        <table className="ops-table">
-                                            <thead>
-                                                <tr>
-                                                    <th>Bus Number</th>
-                                                    <th>Route</th>
-                                                    <th>Driver</th>
-                                                    <th>Status</th>
-                                                    <th>Trip</th>
-                                                    <th>Last Updated</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {filteredBuses.length === 0 ? (
-                                                    <tr>
-                                                        <td colSpan="6" className="ops-empty-cell">
-                                                            No buses match the current filter.
-                                                        </td>
-                                                    </tr>
-                                                ) : (
-                                                    filteredBuses.map((bus) => (
-                                                        <tr key={bus.id}>
-                                                            <td><strong>{bus.bus_number}</strong></td>
-                                                            <td>{bus.route_name || '—'}</td>
-                                                            <td>{bus.driver_name || 'Unassigned'}</td>
-                                                            <td>{getBusStatusBadge(bus.status)}</td>
-                                                            <td>
-                                                                {bus.active_trip_id ? (
-                                                                    <span className="ops-badge ops-badge-success">In Trip</span>
-                                                                ) : (
-                                                                    <span className="ops-badge ops-badge-neutral">Idle</span>
-                                                                )}
-                                                            </td>
-                                                            <td className="ops-td-time">
-                                                                {formatTime(bus.last_updated || bus.trip_started_at)}
-                                                            </td>
-                                                        </tr>
-                                                    ))
-                                                )}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {activeTab === 'logs' && (
-                            <div className="ops-logs-view">
-                                <div className="ops-table-toolbar">
-                                    <h2>System Activity Logs</h2>
-                                    <div className="ops-filter-group" role="group" aria-label="Filter logs">
-                                        {[
-                                            { id: 'all', label: 'All' },
-                                            { id: 'trips', label: 'Trips' },
-                                            { id: 'breakdowns', label: 'Alerts' },
-                                            { id: 'attendance', label: 'Attendance' }
-                                        ].map((f) => (
-                                            <button
-                                                key={f.id}
-                                                type="button"
-                                                className={`ops-filter-btn ${logFilter === f.id ? 'active' : ''}`}
-                                                onClick={() => setLogFilter(f.id)}
-                                            >
-                                                {f.label}
-                                            </button>
+                        {/* Tab 2: Activity Logs */}
+                        <TabsContent value="logs">
+                            <Card>
+                                <CardHeader className="flex flex-col gap-3 border-b border-slate-100 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                                    <CardTitle className="text-base">Recent Activity</CardTitle>
+                                    <ToggleGroup
+                                        type="single"
+                                        value={logFilter}
+                                        onValueChange={(val) => val && setLogFilter(val)}
+                                    >
+                                        {['all', 'trips', 'breakdowns', 'attendance'].map((lf) => (
+                                            <ToggleGroupItem key={lf} value={lf} className="capitalize">
+                                                {lf}
+                                            </ToggleGroupItem>
                                         ))}
-                                    </div>
-                                </div>
-                                {filteredLogs.length === 0 ? (
-                                    <p className="ops-empty-cell">No activity logs match this filter.</p>
-                                ) : (
-                                    <div className="ops-logs-list">
-                                        {filteredLogs.map((log) => (
-                                            <div key={log.id} className="ops-log-row">
-                                                <div className="ops-log-icon">{getEventIcon(log.event_type)}</div>
-                                                <div className="ops-log-body">
-                                                    <div className="ops-log-top">
-                                                        <span className="ops-log-type">
-                                                            {formatEventType(log.event_type)}
-                                                        </span>
-                                                        <span className="ops-log-time">
-                                                            {formatTime(log.created_at)}
-                                                        </span>
-                                                    </div>
-                                                    <p className="ops-log-desc">{log.description}</p>
-                                                    {(log.bus_number || log.driver_name) && (
-                                                        <div className="ops-log-meta">
-                                                            {log.bus_number && <span>Bus {log.bus_number}</span>}
-                                                            {log.driver_name && <span>Driver: {log.driver_name}</span>}
+                                    </ToggleGroup>
+                                </CardHeader>
+                                <CardContent className="p-0">
+                                    {filteredLogs.length === 0 ? (
+                                        <p className="py-10 text-center text-sm text-slate-500">No activity logs recorded.</p>
+                                    ) : (
+                                        <ScrollArea className="h-[440px]">
+                                            <AnimatedList
+                                                items={filteredLogs}
+                                                getKey={(log) => log.id}
+                                                className="divide-y divide-slate-100"
+                                                renderItem={(log) => (
+                                                    <div className="flex items-start gap-3 px-4 py-3 hover:bg-slate-50/70">
+                                                        <div className="mt-0.5 rounded-lg border border-slate-200 bg-white p-1.5">
+                                                            {getEventIcon(log.event_type)}
                                                         </div>
-                                                    )}
+                                                        <div className="min-w-0 flex-1">
+                                                            <div className="flex items-center justify-between gap-2">
+                                                                <span className="text-sm font-medium text-slate-900">
+                                                                    {formatEventType(log.event_type)}
+                                                                </span>
+                                                                <span className="text-xs text-slate-400 tabular-nums">
+                                                                    {formatTime(log.created_at)}
+                                                                </span>
+                                                            </div>
+                                                            <p className="mt-0.5 text-xs text-slate-600">
+                                                                {log.description}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            />
+                                        </ScrollArea>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        </TabsContent>
+
+                        {/* Tab 3: Analytics */}
+                        <TabsContent value="analytics" className="grid gap-4 md:grid-cols-2">
+                            <Card>
+                                <CardHeader className="border-b border-slate-100 py-3">
+                                    <CardTitle className="text-base">Today&apos;s Attendance Summary</CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-4 pt-4">
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <div className="cursor-pointer space-y-2">
+                                                <Progress value={attendancePct} />
+                                                <div className="flex justify-between text-xs text-slate-600 tabular-nums">
+                                                    <span>{presentCount} present</span>
+                                                    <span>{attendancePct}% of {totalAttendance}</span>
                                                 </div>
                                             </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        )}
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            {presentCount} present of {totalAttendance} confirmed today
+                                        </TooltipContent>
+                                    </Tooltip>
 
-                        {activeTab === 'analytics' && (
-                            <div className="ops-analytics-grid">
-                                <div className="ops-analytics-col">
-                                <div className="ops-card">
-                                    <h3>Attendance Summary</h3>
-                                    <div className={`ops-att-bar ${totalAttendance > 0 ? 'has-data' : ''}`} aria-hidden="true">
-                                        <div className="ops-att-fill" style={{ width: `${attendancePct}%` }} />
+                                    <div className="border-t border-slate-100 pt-3">
+                                        <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                            Recent Trip Statistics
+                                        </h4>
+                                        {tripChartData.length === 0 ? (
+                                            <p className="text-sm text-slate-500">No completed trips in the last 7 days.</p>
+                                        ) : (
+                                            <div className="h-48 w-full">
+                                                <ResponsiveContainer width="100%" height="100%">
+                                                    <LineChart data={tripChartData}>
+                                                        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                                                        <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#64748b' }} />
+                                                        <YAxis tick={{ fontSize: 11, fill: '#64748b' }} />
+                                                        <RechartsTooltip />
+                                                        <Line type="monotone" dataKey="trips" name="Trips" stroke="#2563eb" strokeWidth={2} dot={{ r: 3 }} />
+                                                        <Line type="monotone" dataKey="delay" name="Avg Delay (m)" stroke="#94a3b8" strokeWidth={2} dot={{ r: 3 }} />
+                                                    </LineChart>
+                                                </ResponsiveContainer>
+                                            </div>
+                                        )}
                                     </div>
-                                    <div className="ops-att-metrics">
-                                        <div>
-                                            <span className="ops-kpi-label">Present</span>
-                                            <strong className="ops-num ops-meta-good">{presentCount}</strong>
-                                        </div>
-                                        <div>
-                                            <span className="ops-kpi-label">Absent</span>
-                                            <strong className="ops-num ops-meta-bad">
-                                                {analytics?.attendance?.absent_count || 0}
-                                            </strong>
-                                        </div>
-                                        <div>
-                                            <span className="ops-kpi-label">Total</span>
-                                            <strong className="ops-num">{totalAttendance}</strong>
-                                        </div>
-                                    </div>
-                                </div>
+                                </CardContent>
+                            </Card>
 
-                                <div className="ops-card">
-                                    <h3>Recent Trip Statistics</h3>
-                                    {(analytics?.trips || []).length === 0 ? (
-                                        <p className="ops-card-empty">No completed trips yet</p>
+                            <Card>
+                                <CardHeader className="border-b border-slate-100 py-3">
+                                    <CardTitle className="text-base">Route Distribution</CardTitle>
+                                </CardHeader>
+                                <CardContent className="pt-4">
+                                    {routeChartData.length === 0 ? (
+                                        <p className="text-sm text-slate-500">No route distribution data.</p>
                                     ) : (
-                                        <div className="ops-list">
-                                            {analytics.trips.map((trip, index) => (
-                                                <div key={index} className="ops-list-row ops-trip-row">
-                                                    <strong>{trip.date}</strong>
-                                                    <span>{trip.trip_count} trips</span>
-                                                    <span>Avg delay: {trip.avg_delay?.toFixed(1) || 0} min</span>
-                                                    {trip.breakdown_count > 0 && (
-                                                        <span className="ops-badge ops-badge-error">
-                                                            {trip.breakdown_count} breakdowns
-                                                        </span>
-                                                    )}
+                                        <div className="h-64 w-full">
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <BarChart data={routeChartData} layout="vertical" margin={{ left: 10, right: 16 }}>
+                                                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
+                                                    <XAxis type="number" tick={{ fontSize: 11, fill: '#64748b' }} />
+                                                    <YAxis dataKey="name" type="category" width={110} tick={{ fontSize: 11, fill: '#334155' }} />
+                                                    <RechartsTooltip />
+                                                    <Bar dataKey="students" name="Students" radius={[0, 4, 4, 0]}>
+                                                        {routeChartData.map((entry, idx) => (
+                                                            <Cell
+                                                                key={`cell-${idx}`}
+                                                                fill={entry.students === maxRouteStudents && maxRouteStudents > 0 ? '#2563eb' : '#cbd5e1'}
+                                                            />
+                                                        ))}
+                                                    </Bar>
+                                                </BarChart>
+                                            </ResponsiveContainer>
+                                        </div>
+                                    )}
+                                </CardContent>
+                            </Card>
+
+                            <Card className="md:col-span-2">
+                                <CardHeader className="border-b border-slate-100 py-3">
+                                    <CardTitle className="text-base">Attendance Trust &amp; Anomaly Flags</CardTitle>
+                                </CardHeader>
+                                <CardContent className="pt-4">
+                                    {!analytics?.trustFlags || analytics.trustFlags.length === 0 ? (
+                                        <p className="text-sm text-slate-500">No suspicious or flagged confirmations today.</p>
+                                    ) : (
+                                        <div className="divide-y divide-slate-100">
+                                            {analytics.trustFlags.map((flag) => (
+                                                <div key={flag.id} className="flex items-center justify-between gap-4 py-2.5">
+                                                    <div>
+                                                        <div className="text-sm font-medium text-slate-900">
+                                                            {flag.student_name || flag.username}
+                                                        </div>
+                                                        <div className="text-xs text-slate-500">
+                                                            {flag.stop_name} · {flag.reason}
+                                                        </div>
+                                                    </div>
+                                                    <Badge variant={flag.verdict === 'flagged' ? 'destructive' : 'warning'}>
+                                                        {flag.trust_score}/100 · {flag.verdict}
+                                                    </Badge>
                                                 </div>
                                             ))}
                                         </div>
                                     )}
-                                </div>
-                                </div>
+                                </CardContent>
+                            </Card>
+                        </TabsContent>
 
-                                <div className="ops-card">
-                                    <h3>Route Distribution</h3>
-                                    <div className="ops-list">
-                                        {(analytics?.routeDistribution || []).map((route, index) => (
-                                            <div key={index} className="ops-list-row">
-                                                <span>{route.route_name}</span>
-                                                <span className="ops-list-count">
-                                                    {route.student_count} students
-                                                </span>
+                        {/* Tab 4: RouteLock Sustainability Intelligence Engine */}
+                        <TabsContent value="sustainability" className="space-y-4">
+                            {!intelligence ? (
+                                <Card>
+                                    <CardContent className="py-8 text-center text-sm text-slate-500">
+                                        Loading sustainability intelligence...
+                                    </CardContent>
+                                </Card>
+                            ) : (
+                                <>
+                                    <Card>
+                                        <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100 py-3">
+                                            <div className="flex items-center gap-2">
+                                                <Leaf className="h-4 w-4 text-emerald-600" />
+                                                <CardTitle className="text-base">RouteLock Intelligence Engine</CardTitle>
                                             </div>
-                                        ))}
+                                            <div className="flex items-center gap-2">
+                                                <Badge variant="success">
+                                                    {intelligence.aiBrief?.provider === 'groq'
+                                                        ? 'Groq AI Brief'
+                                                        : intelligence.aiBrief?.provider === 'gemini'
+                                                        ? 'Gemini AI Brief'
+                                                        : 'Predictive Model'}
+                                                </Badge>
+                                                <Button size="sm" variant="outline" onClick={exportEsgCsv}>
+                                                    Export ESG CSV
+                                                </Button>
+                                            </div>
+                                        </CardHeader>
+                                        <CardContent className="pt-4">
+                                            <p className="text-sm leading-relaxed text-slate-700">
+                                                {intelligence.aiBrief?.text}
+                                            </p>
+                                            <p className="mt-2 text-[11px] text-slate-400">
+                                                Operational estimates derived from route distances, historical attendance, and boarding probability. Human approval required before dispatch changes.
+                                            </p>
+                                        </CardContent>
+                                    </Card>
+
+                                    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                                        <Card>
+                                            <CardHeader className="p-4 pb-1">
+                                                <CardTitle className="text-xs font-medium text-slate-500">Predicted Boarders</CardTitle>
+                                            </CardHeader>
+                                            <CardContent className="p-4 pt-0">
+                                                <div className="text-2xl font-semibold text-slate-900">
+                                                    <NumberTicker value={intelligence.summary.totalExpectedBoarders} />
+                                                </div>
+                                                <p className="mt-1 text-xs text-slate-500">
+                                                    of {intelligence.summary.totalPredictedDemand} predicted demand
+                                                </p>
+                                            </CardContent>
+                                        </Card>
+                                        <Card>
+                                            <CardHeader className="p-4 pb-1">
+                                                <CardTitle className="text-xs font-medium text-slate-500">Predicted No-Shows</CardTitle>
+                                            </CardHeader>
+                                            <CardContent className="p-4 pt-0">
+                                                <div className="text-2xl font-semibold text-amber-700">
+                                                    <NumberTicker value={intelligence.summary.totalPredictedNoShows} />
+                                                </div>
+                                                <p className="mt-1 text-xs text-slate-500">Uncertainty-adjusted buffer</p>
+                                            </CardContent>
+                                        </Card>
+                                        <Card>
+                                            <CardHeader className="p-4 pb-1">
+                                                <CardTitle className="text-xs font-medium text-slate-500">Est. Fuel Savings</CardTitle>
+                                            </CardHeader>
+                                            <CardContent className="p-4 pt-0">
+                                                <div className="text-2xl font-semibold text-emerald-700 tabular-nums">
+                                                    {intelligence.summary.totalEstFuelSavedL} L
+                                                </div>
+                                                <p className="mt-1 text-xs text-slate-500">
+                                                    {intelligence.summary.downsizeCandidates} optimization candidates
+                                                </p>
+                                            </CardContent>
+                                        </Card>
+                                        <Card>
+                                            <CardHeader className="p-4 pb-1">
+                                                <CardTitle className="text-xs font-medium text-slate-500">Est. CO₂ Reduction</CardTitle>
+                                            </CardHeader>
+                                            <CardContent className="p-4 pt-0">
+                                                <div className="text-2xl font-semibold text-emerald-700 tabular-nums">
+                                                    {intelligence.summary.totalEstCo2SavedKg} kg
+                                                </div>
+                                                <p className="mt-1 text-xs text-slate-500">Per morning cycle</p>
+                                            </CardContent>
+                                        </Card>
                                     </div>
+
+                                    <Card>
+                                        <CardHeader className="border-b border-slate-100 py-3">
+                                            <CardTitle className="text-base">Demand, Boarding Probability &amp; Fleet Allocation</CardTitle>
+                                        </CardHeader>
+                                        <CardContent className="p-0">
+                                            <Table>
+                                                <TableHeader>
+                                                    <TableRow>
+                                                        <TableHead>Route</TableHead>
+                                                        <TableHead>Bus</TableHead>
+                                                        <TableHead>Predicted / Boarders</TableHead>
+                                                        <TableHead>Utilization</TableHead>
+                                                        <TableHead>AI Recommendation</TableHead>
+                                                        <TableHead className="text-right">Human Approval</TableHead>
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                    {intelligence.routes.map((r) => {
+                                                        const decided = decisions[r.routeId];
+                                                        return (
+                                                            <TableRow key={r.routeId}>
+                                                                <TableCell className="font-medium text-slate-900">
+                                                                    {r.routeName}
+                                                                    <div className="text-xs text-slate-400">{r.routeKm} km · {r.assignedStudents} assigned</div>
+                                                                </TableCell>
+                                                                <TableCell>{r.busNumber}</TableCell>
+                                                                <TableCell className="tabular-nums">
+                                                                    <span className="font-semibold">{r.expectedBoarders}</span> / {r.predictedDemand}
+                                                                    <div className="text-xs text-slate-500">{r.boardingProbabilityPct}% boarding prob.</div>
+                                                                </TableCell>
+                                                                <TableCell className="w-36">
+                                                                    <div className="space-y-1">
+                                                                        <Progress value={r.utilizationPct} />
+                                                                        <div className="text-[11px] text-slate-500 tabular-nums">
+                                                                            {r.utilizationPct}% of {r.capacity} seats
+                                                                        </div>
+                                                                    </div>
+                                                                </TableCell>
+                                                                <TableCell>
+                                                                    <Badge variant={r.actionType === 'retain' ? 'secondary' : 'success'}>
+                                                                        {r.recommendedVehicle}
+                                                                    </Badge>
+                                                                    {r.estCo2SavedKg > 0 && (
+                                                                        <div className="mt-1 text-[11px] text-emerald-700 tabular-nums">
+                                                                            ~{r.estFuelSavedL} L · {r.estCo2SavedKg} kg CO₂
+                                                                        </div>
+                                                                    )}
+                                                                </TableCell>
+                                                                <TableCell className="text-right">
+                                                                    {decided ? (
+                                                                        <Badge variant={decided === 'approved' ? 'success' : 'secondary'} className="capitalize">
+                                                                            {decided}
+                                                                        </Badge>
+                                                                    ) : (
+                                                                        <div className="inline-flex items-center gap-1.5">
+                                                                            <Button
+                                                                                size="sm"
+                                                                                variant="outline"
+                                                                                onClick={() => handleRecommendationDecision(r, 'approved')}
+                                                                            >
+                                                                                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                                                                Approve
+                                                                            </Button>
+                                                                            <Button
+                                                                                size="sm"
+                                                                                variant="ghost"
+                                                                                onClick={() => handleRecommendationDecision(r, 'dismissed')}
+                                                                            >
+                                                                                <X className="h-3.5 w-3.5 text-slate-500" />
+                                                                            </Button>
+                                                                        </div>
+                                                                    )}
+                                                                </TableCell>
+                                                            </TableRow>
+                                                        );
+                                                    })}
+                                                </TableBody>
+                                            </Table>
+                                        </CardContent>
+                                    </Card>
+                                </>
+                            )}
+                        </TabsContent>
+                    </Tabs>
+                </main>
+
+                {/* Command (⌘K) Quick Jump Palette */}
+                <CommandDialog open={commandOpen} onOpenChange={setCommandOpen}>
+                    <CommandInput placeholder="Search bus (e.g. R1), route, or driver..." />
+                    <CommandList>
+                        <CommandEmpty>No matching buses found.</CommandEmpty>
+                        <CommandGroup heading="Fleet Vehicles">
+                            {buses.map((bus) => (
+                                <CommandItem
+                                    key={bus.id}
+                                    value={`${bus.bus_number} ${bus.route_name || ''} ${bus.driver_name || ''}`}
+                                    onSelect={() => {
+                                        setCommandOpen(false);
+                                        jumpToBus(bus, true);
+                                    }}
+                                >
+                                    <div className="flex items-center gap-2.5">
+                                        <Bus className="h-4 w-4 text-slate-500" />
+                                        <div>
+                                            <div className="font-medium text-slate-900">{bus.bus_number}</div>
+                                            <div className="text-xs text-slate-500">
+                                                {bus.route_name || 'No route'} · {bus.driver_name || 'Unassigned'}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {getBusStatusBadge(bus.status)}
+                                </CommandItem>
+                            ))}
+                        </CommandGroup>
+                    </CommandList>
+                </CommandDialog>
+
+                {/* Bus Detail Sheet Drawer */}
+                <Sheet open={Boolean(selectedBus)} onOpenChange={(open) => !open && setSelectedBus(null)}>
+                    <SheetContent side={isMobile ? 'bottom' : 'right'}>
+                        {selectedBus && (
+                            <>
+                                <SheetHeader>
+                                    <div className="flex items-center gap-2.5">
+                                        <SheetTitle>{selectedBus.bus_number}</SheetTitle>
+                                        {getBusStatusBadge(selectedBus.status)}
+                                    </div>
+                                    <SheetDescription>
+                                        {selectedBus.route_name || 'Unassigned route'}
+                                    </SheetDescription>
+                                </SheetHeader>
+
+                                <div className="mt-5 space-y-4 text-sm">
+                                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 space-y-2">
+                                        <div className="flex justify-between">
+                                            <span className="text-slate-500">Driver</span>
+                                            <span className="font-medium text-slate-900">
+                                                {selectedBus.driver_name || 'Unassigned'}
+                                            </span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                            <span className="text-slate-500">Last GPS Update</span>
+                                            <span className="font-medium text-slate-900 tabular-nums">
+                                                {formatTime(selectedBus.last_updated)}
+                                            </span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                            <span className="text-slate-500">Coordinates</span>
+                                            <span className="font-mono text-xs text-slate-700">
+                                                {selectedBus.current_lat && selectedBus.current_lng
+                                                    ? `${Number(selectedBus.current_lat).toFixed(4)}, ${Number(selectedBus.current_lng).toFixed(4)}`
+                                                    : 'Unavailable'}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <Button
+                                        className="w-full"
+                                        onClick={() => {
+                                            jumpToBus(selectedBus, false);
+                                            setSelectedBus(null);
+                                        }}
+                                    >
+                                        <MapPin className="h-4 w-4" />
+                                        Focus on Fleet Map
+                                    </Button>
                                 </div>
-                            </div>
+                            </>
                         )}
-                    </div>
-                </section>
-        </AppShell>
+                    </SheetContent>
+                </Sheet>
+
+                {/* Logout Confirmation AlertDialog */}
+                <AlertDialog open={logoutOpen} onOpenChange={setLogoutOpen}>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Sign out of Fleet Operations?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                You will be disconnected from live fleet updates and redirected to the sign-in screen.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={logout}>Logout</AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+            </div>
+        </TooltipProvider>
     );
 }
 

@@ -15,7 +15,7 @@ import {
     createAdminBusMarkerElement
 } from '../services/mapUtils';
 
-function AdminMapGoogle({ buses = [], height = '500px', onFallback }) {
+function AdminMapGoogle({ buses = [], height = '500px', selectedBusId = null, onFallback }) {
     const mapRef = useRef(null);
     const googleApiRef = useRef(null);
     const mapInstanceRef = useRef(null);
@@ -186,6 +186,18 @@ function AdminMapGoogle({ buses = [], height = '500px', onFallback }) {
             hasCenteredRef.current = true;
         }
     }, [mapReady, buses]);
+
+    useEffect(() => {
+        if (!mapReady || !mapInstanceRef.current || !selectedBusId) return;
+        const entry = busMarkersRef.current.get(selectedBusId);
+        if (!entry || !entry.marker?.position) return;
+        mapInstanceRef.current.panTo(entry.marker.position);
+        mapInstanceRef.current.setZoom(15);
+        if (infoWindowRef.current) {
+            infoWindowRef.current.setContent(createBusPopupHtml(entry.bus));
+            infoWindowRef.current.open({ anchor: entry.marker, map: mapInstanceRef.current });
+        }
+    }, [mapReady, selectedBusId]);
 
     return (
         <div className="admin-map-container">

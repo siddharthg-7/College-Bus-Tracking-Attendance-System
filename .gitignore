@@ -38,6 +38,15 @@ backend/database/*.db
 backend/database/*.db-shm
 backend/database/*.db-wal
 
+# Python & generated demo media
+__pycache__/
+*.pyc
+*.mp4
+*.wav
+_demo_rec_tmp/
+bus-demo-production/output/
+bus-demo-production/voiceover/segments/
+
 
 
 

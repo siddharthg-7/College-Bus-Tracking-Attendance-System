@@ -6,6 +6,8 @@
 const express = require('express');
 const router = express.Router();
 const { getInstance } = require('../services/database.service');
+const attendanceTrustService = require('../services/attendanceTrust.service');
+const sustainabilityIntelligenceService = require('../services/sustainabilityIntelligence.service');
 const { authenticate, authorize } = require('../middleware/auth.middleware');
 
 const db = getInstance();
@@ -154,7 +156,8 @@ router.get('/analytics', authenticate, authorize('admin'), (req, res, next) => {
             data: {
                 attendance: attendanceStats,
                 trips: tripStats,
-                routeDistribution
+                routeDistribution,
+                trustFlags: attendanceTrustService.getFlaggedSummary(10)
             }
         });
     } catch (error) {
@@ -308,6 +311,52 @@ router.get('/users', authenticate, authorize('admin'), (req, res, next) => {
         res.json({
             success: true,
             data: users
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+/**
+ * GET /api/admin/intelligence
+ * RouteLock Sustainability Intelligence Engine: Demand, Boarding Probability & Eco Recommendations
+ */
+router.get('/intelligence', authenticate, authorize('admin'), async (req, res, next) => {
+    try {
+        const report = await sustainabilityIntelligenceService.getFullIntelligenceReport();
+        res.json({
+            success: true,
+            data: report
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+/**
+ * POST /api/admin/intelligence/decision
+ * Record human-approved or dismissed fleet sustainability recommendation
+ */
+router.post('/intelligence/decision', authenticate, authorize('admin'), (req, res, next) => {
+    try {
+        const { routeId, recommendation, decision } = req.body || {};
+        if (!routeId || !['approved', 'dismissed'].includes(decision)) {
+            return res.status(400).json({
+                success: false,
+                message: 'routeId and valid decision (approved/dismissed) are required'
+            });
+        }
+
+        sustainabilityIntelligenceService.recordRecommendationDecision(
+            routeId,
+            recommendation || '',
+            decision,
+            req.user.id
+        );
+
+        res.json({
+            success: true,
+            message: `Recommendation ${decision} for ${routeId}`
         });
     } catch (error) {
         next(error);

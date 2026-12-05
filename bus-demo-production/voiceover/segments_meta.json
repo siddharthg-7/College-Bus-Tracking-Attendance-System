@@ -5,7 +5,7 @@
     "start": 0.0,
     "end": 12.0,
     "speech_start": 0.65,
-    "speech_duration": 9.427,
+    "speech_duration": 9.462,
     "wav": "C:\\project-self-1\\real-time-bustracker\\bus-demo-production\\voiceover\\segments\\scene_01.wav"
   },
   {
@@ -14,7 +14,7 @@
     "start": 12.0,
     "end": 27.0,
     "speech_start": 12.65,
-    "speech_duration": 12.295,
+    "speech_duration": 12.318,
     "wav": "C:\\project-self-1\\real-time-bustracker\\bus-demo-production\\voiceover\\segments\\scene_02.wav"
   },
   {
@@ -23,7 +23,7 @@
     "start": 27.0,
     "end": 52.0,
     "speech_start": 27.65,
-    "speech_duration": 14.838,
+    "speech_duration": 14.954,
     "wav": "C:\\project-self-1\\real-time-bustracker\\bus-demo-production\\voiceover\\segments\\scene_03.wav"
   },
   {
@@ -32,7 +32,7 @@
     "start": 52.0,
     "end": 77.0,
     "speech_start": 52.65,
-    "speech_duration": 16.974,
+    "speech_duration": 16.73,
     "wav": "C:\\project-self-1\\real-time-bustracker\\bus-demo-production\\voiceover\\segments\\scene_04.wav"
   },
   {
@@ -41,7 +41,7 @@
     "start": 77.0,
     "end": 102.0,
     "speech_start": 77.65,
-    "speech_duration": 15.732,
+    "speech_duration": 15.801,
     "wav": "C:\\project-self-1\\real-time-bustracker\\bus-demo-production\\voiceover\\segments\\scene_05.wav"
   },
   {
@@ -50,7 +50,7 @@
     "start": 102.0,
     "end": 122.0,
     "speech_start": 102.65,
-    "speech_duration": 15.673,
+    "speech_duration": 15.569,
     "wav": "C:\\project-self-1\\real-time-bustracker\\bus-demo-production\\voiceover\\segments\\scene_06.wav"
   },
   {
@@ -59,7 +59,7 @@
     "start": 122.0,
     "end": 142.0,
     "speech_start": 122.65,
-    "speech_duration": 14.791,
+    "speech_duration": 14.582,
     "wav": "C:\\project-self-1\\real-time-bustracker\\bus-demo-production\\voiceover\\segments\\scene_07.wav"
   },
   {
@@ -68,7 +68,7 @@
     "start": 142.0,
     "end": 165.0,
     "speech_start": 142.65,
-    "speech_duration": 15.569,
+    "speech_duration": 15.511,
     "wav": "C:\\project-self-1\\real-time-bustracker\\bus-demo-production\\voiceover\\segments\\scene_08.wav"
   },
   {
@@ -77,7 +77,7 @@
     "start": 165.0,
     "end": 180.0,
     "speech_start": 165.65,
-    "speech_duration": 9.009,
+    "speech_duration": 8.8,
     "wav": "C:\\project-self-1\\real-time-bustracker\\bus-demo-production\\voiceover\\segments\\scene_09.wav"
   }
 ]

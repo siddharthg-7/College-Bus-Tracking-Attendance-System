@@ -292,32 +292,32 @@ export class HUD {
       title.textContent = 'Driver Console & Trip';
       rows.innerHTML = `
         <div class="rp-row"><span class="rp-k">Bus State</span><span class="rp-v">${snap.busState}</span></div>
-        <div class="rp-row"><span class="rp-k">Location Sharing</span><span class="rp-v">Simulated Demo</span></div>
-        <div class="rp-row"><span class="rp-k">Real App Feature</span><span class="rp-v">Kalman + Socket.IO</span></div>
+        <div class="rp-row"><span class="rp-k">3-Tier Fallback</span><span class="rp-v">Driver / Crowd / Cell</span></div>
+        <div class="rp-row"><span class="rp-k">Manifest</span><span class="rp-v">Pickups + Flagged Count</span></div>
       `;
     } else if (snap.selectedRole === 'student') {
       kicker.textContent = 'STUDENT WORKFLOW (DEMO)';
       title.textContent = 'Stop Arrival & Boarding';
       rows.innerHTML = `
         <div class="rp-row"><span class="rp-k">Simulated ETA</span><span class="rp-v">${extra.etaText || '~3 min'}</span></div>
-        <div class="rp-row"><span class="rp-k">Boarding State</span><span class="rp-v">${extra.studentBoarded ? 'Boarded (Demo)' : 'Waiting at stop'}</span></div>
-        <div class="rp-row"><span class="rp-k">Real App Rule</span><span class="rp-v">10-Min Lock (SQLite)</span></div>
+        <div class="rp-row"><span class="rp-k">AI Trust Score</span><span class="rp-v">0–100 Anti-Spoof</span></div>
+        <div class="rp-row"><span class="rp-k">Real App Rule</span><span class="rp-v">10-Min Lock + Crowd GPS</span></div>
       `;
     } else if (snap.selectedRole === 'admin') {
       kicker.textContent = 'ADMIN OPERATIONS (DEMO)';
       title.textContent = 'Campus Fleet Overview';
       rows.innerHTML = `
         <div class="rp-row"><span class="rp-k">Active Demo Bus</span><span class="rp-v">${snap.busState}</span></div>
-        <div class="rp-row"><span class="rp-k">Student Boarding</span><span class="rp-v">${extra.studentBoarded ? 'Boarded (Demo)' : 'Pending'}</span></div>
+        <div class="rp-row"><span class="rp-k">AI Anomaly Monitor</span><span class="rp-v">Trust Flags &amp; Logs</span></div>
         <div class="rp-row"><span class="rp-k">Real App Cache</span><span class="rp-v">Redis (600s TTL)</span></div>
       `;
     } else if (snap.presState === PRES_STATES.FINALE) {
       kicker.textContent = 'CONNECTED SYSTEM';
       title.textContent = 'One Campus. Three Roles.';
       rows.innerHTML = `
-        <div class="rp-row"><span class="rp-k">Tracking</span><span class="rp-v">Socket.IO + Kalman</span></div>
-        <div class="rp-row"><span class="rp-k">Routing</span><span class="rp-v">Dijkstra + Haversine</span></div>
-        <div class="rp-row"><span class="rp-k">Attendance</span><span class="rp-v">10-Min Auto-Lock</span></div>
+        <div class="rp-row"><span class="rp-k">Tracking</span><span class="rp-v">3-Tier (GPS / Crowd / Cell)</span></div>
+        <div class="rp-row"><span class="rp-k">AI Trust Engine</span><span class="rp-v">0–100 Anti-Spoof Score</span></div>
+        <div class="rp-row"><span class="rp-k">Attendance</span><span class="rp-v">10-Min Lock + 40m Geofence</span></div>
       `;
     } else {
       kicker.textContent = 'CAMPUS OVERVIEW';

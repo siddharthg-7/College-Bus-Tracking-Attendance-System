@@ -11,6 +11,8 @@ const notificationService = require('../services/notification.service');
 const googleRoutesEtaService = require('../services/googleRoutesEta.service');
 const cacheService = require('../services/cache.service');
 const crowdLocationService = require('../services/crowdLocation.service');
+const stopVerificationService = require('../services/stopVerification.service');
+const attendanceTrustService = require('../services/attendanceTrust.service');
 const { authenticate, authorize } = require('../middleware/auth.middleware');
 
 const db = getInstance();
@@ -362,10 +364,16 @@ router.get('/manifest', authenticate, authorize('driver'), (req, res, next) => {
         }
 
         const manifest = attendanceLockService.getStudentCountsPerStop(bus.route_id);
+        const flaggedMap = attendanceTrustService.getFlaggedCountsByStop(bus.route_id);
+        const enriched = manifest.map((item) => ({
+            ...item,
+            flagged_count: flaggedMap.get(item.stop_id) || 0,
+            skip_suggested: (item.present_count || 0) === 0
+        }));
 
         res.json({
             success: true,
-            data: manifest
+            data: enriched
         });
     } catch (error) {
         next(error);
@@ -397,6 +405,95 @@ router.get('/reverse-geocode', authenticate, authorize('driver'), async (req, re
                 area: ''
             }
         });
+    } catch (error) {
+        next(error);
+    }
+});
+
+/**
+ * POST /api/driver/location
+ * HTTP GPS ingestion endpoint (used by external GPS simulators / mobile clients)
+ * Broadcasts to Driver, Student, and Admin dashboards via Socket.IO
+ */
+router.post('/location', authenticate, authorize('driver'), async (req, res, next) => {
+    try {
+        const driverId = req.user.id;
+        const { latitude, longitude, speed = 30 } = req.body || {};
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+            return res.status(400).json({ success: false, message: 'Valid latitude and longitude are required' });
+        }
+
+        const trip = db.queryOne(
+            `SELECT t.id as trip_id, t.route_id, b.id as bus_id
+             FROM trips t
+             JOIN buses b ON t.bus_id = b.id
+             WHERE t.driver_id = ? AND t.status = 'active'`,
+            [driverId]
+        );
+        if (!trip) {
+            return res.status(404).json({ success: false, message: 'No active trip found' });
+        }
+
+        const timestamp = new Date().toISOString();
+        db.execute(
+            'UPDATE buses SET current_lat = ?, current_lng = ?, last_updated = ? WHERE id = ?',
+            [latitude, longitude, timestamp, trip.bus_id]
+        );
+        db.execute(
+            'INSERT INTO trip_history (trip_id, latitude, longitude, speed, timestamp) VALUES (?, ?, ?, ?, ?)',
+            [trip.trip_id, latitude, longitude, speed, timestamp]
+        );
+
+        const newlyVisited = stopVerificationService.checkStopVisits(
+            trip.trip_id,
+            trip.route_id,
+            latitude,
+            longitude
+        );
+        const { stopsStatus, etaSource } = await attendanceLockService.updateAttendanceLocksWithTraffic(
+            trip.trip_id,
+            trip.route_id,
+            { lat: latitude, lng: longitude }
+        );
+
+        const payload = {
+            busId: trip.bus_id,
+            routeId: trip.route_id,
+            latitude,
+            longitude,
+            speed,
+            source: 'driver_gps',
+            timestamp
+        };
+
+        crowdLocationService.recordDriverPing(trip.bus_id, {
+            latitude,
+            longitude,
+            routeId: trip.route_id,
+            tripId: trip.trip_id
+        });
+        await cacheService.setBusLocation(trip.bus_id, payload);
+
+        if (notificationService.socketIO) {
+            if (newlyVisited.length > 0) {
+                attendanceTrustService.recordStopArrivalOutcomes(trip.trip_id, trip.route_id, newlyVisited);
+                notificationService.socketIO.emit('stops-visited', {
+                    busId: trip.bus_id,
+                    routeId: trip.route_id,
+                    stops: newlyVisited
+                });
+            }
+            notificationService.socketIO.emit('receive-location', payload);
+            notificationService.socketIO.emit('eta-update', {
+                busId: trip.bus_id,
+                routeId: trip.route_id,
+                etaSource,
+                stops: stopsStatus,
+                updatedAt: timestamp
+            });
+        }
+
+        res.json({ success: true, data: payload });
     } catch (error) {
         next(error);
     }

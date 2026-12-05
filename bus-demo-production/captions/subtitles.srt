@@ -1,169 +1,169 @@
 1
-00:00:00,650 --> 00:00:04,560
+00:00:00,650 --> 00:00:04,575
 Welcome to the College Bus Tracking
 and Attendance Management System,
 
 2
-00:00:04,560 --> 00:00:08,685
+00:00:04,575 --> 00:00:08,714
 a unified platform for real-time campus
 transit visibility and automated,
 
 3
-00:00:08,685 --> 00:00:10,077
+00:00:08,714 --> 00:00:10,112
 ETA-driven attendance.
 
 4
-00:00:12,650 --> 00:00:15,852
+00:00:12,650 --> 00:00:15,858
 College commuters often face uncertain bus arrivals,
 
 5
-00:00:15,852 --> 00:00:20,484
+00:00:15,858 --> 00:00:20,499
 zero live visibility, and manual attendance
 workflows prone to proxy entries.
 
 6
-00:00:20,484 --> 00:00:22,886
+00:00:20,499 --> 00:00:22,906
 Our system connects drivers, students,
 
 7
-00:00:22,886 --> 00:00:24,945
+00:00:22,906 --> 00:00:24,968
 and administrators in real time.
 
 8
-00:00:27,650 --> 00:00:32,273
+00:00:27,650 --> 00:00:32,309
 Signing in as a student opens a dedicated
 dashboard displaying the assigned route,
 
 9
-00:00:32,273 --> 00:00:35,606
+00:00:32,309 --> 00:00:35,669
 bus number, stop details, and
 live estimated arrival time.
 
 10
-00:00:35,606 --> 00:00:37,488
+00:00:35,669 --> 00:00:37,565
 On the interactive Leaflet map,
 
 11
-00:00:37,488 --> 00:00:42,488
+00:00:37,565 --> 00:00:42,604
 students see every route stop and track their
 bus position with smooth real-time updates.
 
 12
-00:00:52,650 --> 00:00:57,368
+00:00:52,650 --> 00:00:57,300
 Next, the driver authenticates into the
 Driver Dashboard and initiates a trip.
 
 13
-00:00:57,368 --> 00:01:00,245
+00:00:57,300 --> 00:01:00,136
 Once browser geolocation permission is active,
 
 14
-00:01:00,245 --> 00:01:04,733
+00:01:00,136 --> 00:01:04,559
 our external GPS simulator streams
 sequential coordinates along Route One,
 
 15
-00:01:04,733 --> 00:01:08,300
+00:01:04,559 --> 00:01:08,076
 updating the driver telemetry,
 stop-wise student manifest,
 
 16
-00:01:08,300 --> 00:01:09,624
+00:01:08,076 --> 00:01:09,380
 and live route map.
 
 17
-00:01:17,650 --> 00:01:20,328
+00:01:17,650 --> 00:01:20,340
 Here is the real-time pipeline side by side.
 
 18
-00:01:20,328 --> 00:01:23,396
+00:01:20,340 --> 00:01:23,421
 As the simulated bus moves on the Driver Dashboard,
 
 19
-00:01:23,396 --> 00:01:26,687
+00:01:23,421 --> 00:01:26,727
 coordinates pass through Socket.IO to the Node backend,
 
 20
-00:01:26,687 --> 00:01:29,979
+00:01:26,727 --> 00:01:30,033
 cache in Redis, and broadcast to the Student Dashboard,
 
 21
-00:01:29,979 --> 00:01:33,382
+00:01:30,033 --> 00:01:33,451
 driving smooth marker
 interpolation and live ETA updates.
 
 22
-00:01:42,650 --> 00:01:45,684
+00:01:42,650 --> 00:01:45,663
 Attendance validation is tied directly to bus proximity.
 
 23
-00:01:45,684 --> 00:01:48,262
+00:01:45,663 --> 00:01:48,225
 When the estimated arrival exceeds ten minutes,
 
 24
-00:01:48,262 --> 00:01:50,436
+00:01:48,225 --> 00:01:50,384
 students can confirm they are boarding.
 
 25
-00:01:50,436 --> 00:01:53,369
+00:01:50,384 --> 00:01:53,297
 As the bus approaches within the ten-minute threshold,
 
 26
-00:01:53,369 --> 00:01:56,453
+00:01:53,297 --> 00:01:56,361
 the backend automatically
 locks attendance for that stop,
 
 27
-00:01:56,453 --> 00:01:58,323
+00:01:56,361 --> 00:01:58,219
 preventing late or proxy entries.
 
 28
-00:02:02,650 --> 00:02:07,710
+00:02:02,650 --> 00:02:07,639
 Administrators monitor all thirteen routes
 and active buses from a centralized console.
 
 29
-00:02:07,710 --> 00:02:11,102
+00:02:07,639 --> 00:02:10,983
 They can inspect live vehicle
 locations on the fleet map,
 
 30
-00:02:11,102 --> 00:02:14,327
+00:02:10,983 --> 00:02:14,162
 review real-time trip status, audit system event logs,
 
 31
-00:02:14,327 --> 00:02:17,441
+00:02:14,162 --> 00:02:17,232
 and analyze daily attendance and route distribution.
 
 32
-00:02:22,650 --> 00:02:23,692
+00:02:22,650 --> 00:02:23,688
 Under the hood,
 
 33
-00:02:23,692 --> 00:02:27,200
+00:02:23,688 --> 00:02:27,183
 a React and Vite frontend with
 Leaflet communicates over Express
 
 34
-00:02:27,200 --> 00:02:30,983
+00:02:27,183 --> 00:02:30,952
 and Socket.IO with SQLite persistence
 and Redis location caching.
 
 35
-00:02:30,983 --> 00:02:35,149
+00:02:30,952 --> 00:02:35,102
 Stop-level ETAs are computed using
 Dijkstra's shortest-path algorithm backed
 
 36
-00:02:35,149 --> 00:02:38,219
+00:02:35,102 --> 00:02:38,161
 by a min-heap priority queue and Haversine distance.
 
 37
-00:02:45,650 --> 00:02:50,476
+00:02:45,650 --> 00:02:50,364
 The College Bus Tracking and Attendance
 Management System delivers real-time tracking,
 
 38
-00:02:50,476 --> 00:02:54,659
+00:02:50,364 --> 00:02:54,450
 intelligent ETA calculation, and smarter
 campus transportation management.

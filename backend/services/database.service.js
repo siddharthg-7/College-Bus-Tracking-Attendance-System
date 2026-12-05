@@ -187,6 +187,21 @@ class DatabaseService {
                 FOREIGN KEY (stop_id) REFERENCES stops(id) ON DELETE CASCADE,
                 UNIQUE(mcc, mnc, lac, cell_id)
             );
+
+            CREATE TABLE IF NOT EXISTS attendance_trust_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                student_id INTEGER NOT NULL,
+                stop_id INTEGER NOT NULL,
+                date DATE NOT NULL,
+                trust_score INTEGER NOT NULL,
+                verdict TEXT NOT NULL CHECK(verdict IN ('verified', 'review', 'flagged')),
+                reason TEXT,
+                confirm_distance_m INTEGER,
+                eta_minutes REAL,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
+                FOREIGN KEY (stop_id) REFERENCES stops(id) ON DELETE CASCADE
+            );
         `);
 
         // Only auto-seed in non-production when the database is completely empty

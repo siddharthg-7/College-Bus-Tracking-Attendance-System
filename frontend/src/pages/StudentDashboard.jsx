@@ -434,7 +434,17 @@ function StudentDashboard() {
 
     const confirmAttendance = async (status) => {
         try {
-            const response = await axios.post('/api/student/attendance', { status });
+            const payload = {
+                status,
+                location: userLocation
+                    ? {
+                        latitude: userLocation.latitude,
+                        longitude: userLocation.longitude,
+                        accuracy: userLocation.accuracy || 15
+                    }
+                    : null
+            };
+            const response = await axios.post('/api/student/attendance', payload);
             const resData = response.data.data;
 
             if (resData) {
@@ -453,7 +463,14 @@ function StudentDashboard() {
             if (response.data.success) {
                 setAttendanceStatus(status);
                 await fetchBusLocation();
-                showToast('success', response.data.message);
+                const trust = resData?.trust;
+                if (trust?.verdict === 'flagged') {
+                    showToast('error', `Marked present, but flagged for review (Trust ${trust.trustScore}/100: ${trust.reason}).`);
+                } else if (trust) {
+                    showToast('success', `${response.data.message} · Trust ${trust.trustScore}/100 (${trust.verdict})`);
+                } else {
+                    showToast('success', response.data.message);
+                }
             } else {
                 showToast('error', response.data.message || 'Attendance update rejected');
             }

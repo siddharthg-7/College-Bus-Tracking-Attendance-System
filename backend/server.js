@@ -16,6 +16,7 @@ const attendanceLockService = require('./services/attendanceLock.service');
 const notificationService = require('./services/notification.service');
 const authService = require('./services/auth.service');
 const stopVerificationService = require('./services/stopVerification.service');
+const attendanceTrustService = require('./services/attendanceTrust.service');
 const cacheService = require('./services/cache.service');
 const crowdLocationService = require('./services/crowdLocation.service');
 
@@ -199,6 +200,7 @@ io.on('connection', (socket) => {
                 longitude
             );
             if (newlyVisited.length > 0) {
+                attendanceTrustService.recordStopArrivalOutcomes(bus.trip_id, bus.route_id, newlyVisited);
                 emitToAuthenticated('stops-visited', {
                     busId: bus.id,
                     routeId: bus.route_id,
@@ -320,6 +322,7 @@ io.on('connection', (socket) => {
                 latest.longitude
             );
             if (newlyVisited.length > 0) {
+                attendanceTrustService.recordStopArrivalOutcomes(bus.trip_id, bus.route_id, newlyVisited);
                 emitToAuthenticated('stops-visited', {
                     busId: bus.id,
                     routeId: bus.route_id,

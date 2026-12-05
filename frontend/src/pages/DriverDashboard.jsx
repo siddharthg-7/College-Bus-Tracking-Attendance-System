@@ -332,6 +332,16 @@ function DriverDashboard() {
             setStopEtas(nextMap);
         });
 
+        // Sync bus position from backend broadcasts (e.g., external GPS simulator or fallback)
+        websocketService.onLocationUpdate((data) => {
+            if (!data || !Number.isFinite(data.latitude) || !Number.isFinite(data.longitude)) return;
+            if (busIdRef.current !== null && String(data.busId) !== String(busIdRef.current)) return;
+            setCurrentLocation({ latitude: data.latitude, longitude: data.longitude });
+            if (Number.isFinite(data.speed)) {
+                setCurrentSpeed(data.speed / 3.6);
+            }
+        });
+
         // Listen for live student attendance / stop-change updates
         websocketService.onManifestUpdate((data) => {
             if (!data || !Array.isArray(data.manifest)) return;
@@ -525,7 +535,7 @@ function DriverDashboard() {
                         timestamp,
                         speed: speedKmh
                     };
-                    if (websocketService.isConnected) {
+                    if (websocketService.isConnected()) {
                         websocketService.sendLocationBatch([point]);
                     } else {
                         locationBufferRef.current.push(point);
@@ -869,7 +879,15 @@ function DriverDashboard() {
                                 <span className={`drv-stop-node ${etaInfo?.visited ? 'visited' : isNext ? 'next' : ''}`} />
                                 <div>
                                     <div className="drv-stop-name">{stop.stop_name}</div>
-                                    <div className="drv-stop-sub">{formatPickups(stop.present_count)}</div>
+                                    <div className="drv-stop-sub" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                        <span>{formatPickups(stop.present_count)}</span>
+                                        {stop.skip_suggested && (
+                                            <Badge tone="neutral">Skip suggested</Badge>
+                                        )}
+                                        {stop.flagged_count > 0 && (
+                                            <Badge tone="warning">{stop.flagged_count} flagged</Badge>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                             <div>
