@@ -17,6 +17,7 @@ const notificationService = require('./services/notification.service');
 const authService = require('./services/auth.service');
 const stopVerificationService = require('./services/stopVerification.service');
 const cacheService = require('./services/cache.service');
+const crowdLocationService = require('./services/crowdLocation.service');
 
 // Middleware
 const errorHandler = require('./middleware/error.middleware');
@@ -217,8 +218,16 @@ io.on('connection', (socket) => {
                 latitude, 
                 longitude, 
                 speed: speed || 0,
+                source: 'driver_gps',
                 timestamp: new Date().toISOString() 
             };
+
+            crowdLocationService.recordDriverPing(bus.id, {
+                latitude,
+                longitude,
+                routeId: bus.route_id,
+                tripId: bus.trip_id
+            });
 
             // Store in Redis Cache for instant load
             cacheService.setBusLocation(bus.id, payload);
@@ -330,8 +339,16 @@ io.on('connection', (socket) => {
                 latitude: latest.latitude, 
                 longitude: latest.longitude, 
                 speed: latest.speed || 0,
+                source: 'driver_gps',
                 timestamp: new Date(latest.timestamp).toISOString() 
             };
+
+            crowdLocationService.recordDriverPing(bus.id, {
+                latitude: latest.latitude,
+                longitude: latest.longitude,
+                routeId: bus.route_id,
+                tripId: bus.trip_id
+            });
 
             // Store in Redis Cache
             cacheService.setBusLocation(bus.id, payload);
@@ -347,6 +364,64 @@ io.on('connection', (socket) => {
 
         } catch (error) {
             console.error('Error processing batch location:', error);
+        }
+    });
+
+    /**
+     * Tier 2 Fallback: Crowdsourced Student GPS when Driver GPS is stale
+     */
+    socket.on('crowd-location', async (data) => {
+        try {
+            const connection = activeConnections.get(socket.id);
+            if (!connection || connection.role !== 'student') return;
+
+            const { latitude, longitude, speed } = data || {};
+            const studentStop = db.queryOne(
+                `SELECT ss.stop_id, s.route_id, b.id as bus_id, t.id as trip_id
+                 FROM student_stops ss
+                 JOIN stops s ON ss.stop_id = s.id
+                 JOIN buses b ON b.route_id = s.route_id
+                 JOIN trips t ON t.bus_id = b.id AND t.status = 'active'
+                 WHERE ss.student_id = ?`,
+                [connection.userId]
+            );
+            if (!studentStop) return;
+
+            // Only accept crowdsourced GPS if Driver GPS has gone stale (> 20s)
+            if (!crowdLocationService.isDriverStale(studentStop.bus_id)) {
+                socket.emit('crowd-location-ack', { accepted: false, reason: 'Driver GPS is active' });
+                return;
+            }
+
+            const result = crowdLocationService.addCrowdPing(
+                studentStop.bus_id,
+                connection.userId,
+                studentStop.route_id,
+                { latitude, longitude, speed }
+            );
+            if (!result.accepted) {
+                socket.emit('crowd-location-ack', { accepted: false, reason: result.reason });
+                return;
+            }
+
+            const { stopsStatus, etaSource } = await attendanceLockService.updateAttendanceLocksWithTraffic(
+                studentStop.trip_id,
+                studentStop.route_id,
+                { lat: result.latitude, lng: result.longitude }
+            );
+
+            cacheService.setBusLocation(studentStop.bus_id, result);
+            emitToAuthenticated('receive-location', result);
+            emitToAuthenticated('eta-update', {
+                busId: studentStop.bus_id,
+                routeId: studentStop.route_id,
+                etaSource,
+                stops: stopsStatus,
+                updatedAt: result.timestamp
+            });
+            socket.emit('crowd-location-ack', { accepted: true, contributors: result.contributors });
+        } catch (error) {
+            console.error('Error processing crowd location:', error);
         }
     });
 

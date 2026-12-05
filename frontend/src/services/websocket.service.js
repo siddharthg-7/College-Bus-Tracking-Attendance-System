@@ -85,6 +85,7 @@ class WebSocketService {
     setupEventListeners() {
         // Connection successful
         this.socket.on('connect', () => {
+            if (!this.socket) return;
             console.log('✅ WebSocket connected');
             this.isOnline = true;
             this.reconnectAttempts = 0;
@@ -281,6 +282,15 @@ class WebSocketService {
             if (this.offlineBatch.length > this.maxBatchSize) {
                 this.offlineBatch.shift(); // Remove oldest
             }
+        }
+    }
+
+    /**
+     * Send anonymized rider GPS ping for Tier 2 Crowdsourced fallback
+     */
+    sendCrowdLocation(latitude, longitude, speed = 0) {
+        if (this.socket?.connected) {
+            this.socket.emit('crowd-location', { latitude, longitude, speed });
         }
     }
 

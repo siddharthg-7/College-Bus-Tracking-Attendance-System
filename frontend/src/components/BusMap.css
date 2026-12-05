@@ -65,26 +65,17 @@
 }
 
 .stop-marker-inner {
-    font-size: 1.8rem;
     display: flex;
     align-items: center;
     justify-content: center;
     width: 100%;
     height: 100%;
-    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.25));
-    transition: all var(--transition-fast);
+    transition: transform 150ms ease;
     line-height: 1;
 }
 
 .custom-stop-marker:hover .stop-marker-inner {
-    transform: scale(1.2);
-    filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.3));
-}
-
-/* Visited Stop - Soft Green Glow */
-.visited-stop .stop-marker-inner {
-    font-size: 2rem;
-    animation: softGlow 2s ease-in-out infinite;
+    transform: scale(1.12);
 }
 
 @keyframes softGlow {

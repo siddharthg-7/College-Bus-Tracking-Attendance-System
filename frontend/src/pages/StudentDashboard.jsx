@@ -22,6 +22,7 @@ import axios from 'axios';
 import websocketService from '../services/websocket.service';
 import BusMap from '../components/BusMap';
 import NotificationPanel from '../components/NotificationPanel';
+import { AppShell, Badge, Button, Toast } from '../components/ui';
 import './StudentDashboard.css';
 
 // Advanced tracking features
@@ -40,6 +41,9 @@ function StudentDashboard() {
     const [isLocked, setIsLocked] = useState(false);
     const [showNotifications, setShowNotifications] = useState(false);
     const [visitedStops, setVisitedStops] = useState([]); // Track visited stops
+    const [locationSource, setLocationSource] = useState('driver_gps');
+    const [crowdSharing, setCrowdSharing] = useState(false);
+    const crowdTimerRef = useRef(null);
     const [toast, setToast] = useState(null);
 
     const showToast = (type, message) => {
@@ -74,6 +78,9 @@ function StudentDashboard() {
     useEffect(() => {
         fetchDashboardData();
         return () => {
+            if (crowdTimerRef.current) {
+                clearInterval(crowdTimerRef.current);
+            }
             websocketService.disconnect();
         };
     }, []);
@@ -147,6 +154,13 @@ function StudentDashboard() {
                 if (data.bus) {
                     await fetchBusLocation();
                 }
+
+                // Cache static route/stops bundle for offline schedule fallback
+                try {
+                    localStorage.setItem('offline_route_bundle', JSON.stringify(data));
+                } catch {
+                    // Ignore storage quota errors
+                }
             } else {
                 setAvailableRoutes(data.availableRoutes || []);
             }
@@ -154,6 +168,19 @@ function StudentDashboard() {
             setLoading(false);
         } catch (error) {
             console.error('Failed to fetch dashboard data:', error);
+            try {
+                const cached = localStorage.getItem('offline_route_bundle');
+                if (cached) {
+                    const parsed = JSON.parse(cached);
+                    setDashboardData(parsed);
+                    setLocationSource('schedule_estimate');
+                    setLoading(false);
+                    showToast('error', 'Offline mode: showing cached route schedule.');
+                    return;
+                }
+            } catch {
+                // Ignore corrupt cache
+            }
             setError(error.message || 'Failed to load dashboard');
             setLoading(false);
         }
@@ -204,6 +231,7 @@ function StudentDashboard() {
                 latitude: data.latitude,
                 longitude: data.longitude
             });
+            setLocationSource(data.source || 'driver_gps');
         });
 
         // Listen for ETA updates (includes visited stops)
@@ -629,71 +657,90 @@ function StudentDashboard() {
         </div>
     );
 
-    return (
-        <div className="stu-page">
-            <header className="stu-header">
-                <div className="stu-header-inner">
-                    <div className="stu-brand">
-                        <div className="stu-brand-icon"><FaGraduationCap /></div>
-                        <div className="stu-brand-text">
-                            <h1 className="stu-title">Student Mobility</h1>
-                            <p className="stu-subtitle">{student.name} · {stop.name}</p>
-                        </div>
-                    </div>
-                    <div className="stu-header-right">
-                        <button
-                            type="button"
-                            className="stu-icon-btn"
-                            onClick={() => setShowNotifications(!showNotifications)}
-                            aria-label="Notifications"
-                            title="Notifications"
-                        >
-                            <FaBell />
-                        </button>
-                        <button type="button" className="stu-logout-btn" onClick={logout}>
-                            <FaSignOutAlt /> Logout
-                        </button>
-                    </div>
-                </div>
-            </header>
+    const toggleCrowdSharing = () => {
+        if (crowdSharing) {
+            if (crowdTimerRef.current) {
+                clearInterval(crowdTimerRef.current);
+                crowdTimerRef.current = null;
+            }
+            setCrowdSharing(false);
+            showToast('success', 'Crowd GPS sharing stopped.');
+            return;
+        }
 
+        const sendPing = () => {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        websocketService.sendCrowdLocation(
+                            pos.coords.latitude,
+                            pos.coords.longitude,
+                            pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 25
+                        );
+                    },
+                    () => {
+                        const fallbackLat = busLocation?.latitude || dashboardData?.stop?.latitude;
+                        const fallbackLng = busLocation?.longitude || dashboardData?.stop?.longitude;
+                        if (fallbackLat && fallbackLng) {
+                            websocketService.sendCrowdLocation(fallbackLat, fallbackLng, 25);
+                        }
+                    },
+                    { enableHighAccuracy: true, timeout: 4000 }
+                );
+            }
+        };
+
+        setCrowdSharing(true);
+        showToast('success', 'Crowd GPS active: assisting route tracking if driver signal drops.');
+        sendPing();
+        crowdTimerRef.current = setInterval(sendPing, 5000);
+    };
+
+    const sourceBadgeMap = {
+        driver_gps: { tone: 'success', label: 'Driver GPS' },
+        crowd_gps: { tone: 'info', label: 'Crowdsourced GPS' },
+        cell_tower: { tone: 'warning', label: 'Cell Tower' },
+        schedule_estimate: { tone: 'warning', label: 'Estimated (Schedule)' }
+    };
+    const activeSourceBadge = sourceBadgeMap[locationSource] || sourceBadgeMap.driver_gps;
+
+    return (
+        <AppShell
+            icon={<FaGraduationCap />}
+            title="Student Mobility"
+            subtitle={`${student.name} · ${stop.name}`}
+            statusDot={<Badge tone={activeSourceBadge.tone}>{activeSourceBadge.label}</Badge>}
+            actions={
+                <>
+                    {attendanceStatus === 'present' && (
+                        <Button
+                            variant={crowdSharing ? 'primary' : 'secondary'}
+                            size="sm"
+                            onClick={toggleCrowdSharing}
+                            title="Share anonymized GPS if driver signal drops"
+                        >
+                            {crowdSharing ? 'Crowd GPS On' : 'Share Crowd GPS'}
+                        </Button>
+                    )}
+                    <Button
+                        variant="secondary"
+                        onClick={() => setShowNotifications(!showNotifications)}
+                        aria-label="Notifications"
+                        title="Notifications"
+                    >
+                        <FaBell />
+                    </Button>
+                    <Button variant="primary" onClick={logout}>
+                        <FaSignOutAlt /> Logout
+                    </Button>
+                </>
+            }
+        >
             {showNotifications && (
                 <NotificationPanel onClose={() => setShowNotifications(false)} />
             )}
 
-            {toast && (
-                <div
-                    role="status"
-                    style={{
-                        position: 'fixed',
-                        top: '76px',
-                        right: '20px',
-                        zIndex: 1200,
-                        padding: '12px 16px',
-                        borderRadius: '10px',
-                        background: toast.type === 'error' ? '#fef2f2' : '#ecfdf5',
-                        border: `1px solid ${toast.type === 'error' ? '#fecaca' : '#a7f3d0'}`,
-                        color: toast.type === 'error' ? '#b91c1c' : '#047857',
-                        fontSize: '14px',
-                        fontWeight: 600,
-                        boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '10px'
-                    }}
-                >
-                    <span>{toast.message}</span>
-                    <button
-                        type="button"
-                        onClick={() => setToast(null)}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit', fontSize: '16px', lineHeight: 1 }}
-                    >
-                        ×
-                    </button>
-                </div>
-            )}
-
-            <main className="stu-main">
+            <Toast toast={toast} onClose={() => setToast(null)} />
                 {/* Desktop 3-Card Top Summary */}
                 <section className="stu-kpi-strip" aria-label="Trip summary">
                     <div className="stu-kpi-card">
@@ -838,8 +885,7 @@ function StudentDashboard() {
                         )}
                     </div>
                 </section>
-            </main>
-        </div>
+        </AppShell>
     );
 }
 

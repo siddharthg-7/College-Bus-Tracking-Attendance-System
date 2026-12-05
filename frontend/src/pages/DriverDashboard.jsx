@@ -38,6 +38,7 @@ import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
 import websocketService from '../services/websocket.service';
 import BusMap from '../components/BusMap';
+import { AppShell, Badge, Button, Toast } from '../components/ui';
 import './DriverDashboard.css';
 
 // Professional GPS tracking features (Uber/Ola standard)
@@ -653,6 +654,23 @@ function DriverDashboard() {
         simTimerRef.current = setInterval(emitPoint, 2000);
     };
 
+    const handleSimulateSignalLoss = async () => {
+        if (!tripActiveRef.current) {
+            setToast({ type: 'error', text: 'Start the trip first to test signal-loss fallback.' });
+            return;
+        }
+        stopRouteSimulation();
+        try {
+            const response = await axios.post('/api/driver/simulate-signal-loss', { mode: 'cell_tower' });
+            if (response.data?.success) {
+                const src = response.data.data?.source || 'cell_tower';
+                setToast({ type: 'info', text: `Driver GPS paused — fallback active (${src}).` });
+            }
+        } catch (error) {
+            setToast({ type: 'error', text: error.response?.data?.message || 'Failed to trigger fallback' });
+        }
+    };
+
     const handleEndTrip = () => {
         if (endingTrip) return;
         setShowEndTripConfirm(true);
@@ -907,71 +925,67 @@ function DriverDashboard() {
 
             <div className="drv-action-box">
                 <h3><FaBus /> Demo Route Simulator</h3>
-                <button
-                    type="button"
-                    className={simulatingRoute ? 'drv-btn-dark' : 'drv-btn-blue'}
-                    onClick={toggleRouteSimulation}
-                >
-                    {simulatingRoute ? 'Stop Simulation' : 'Simulate Route Movement'}
-                </button>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <button
+                        type="button"
+                        className={simulatingRoute ? 'drv-btn-dark' : 'drv-btn-blue'}
+                        onClick={toggleRouteSimulation}
+                    >
+                        {simulatingRoute ? 'Stop Simulation' : 'Simulate Route Movement'}
+                    </button>
+                    <button
+                        type="button"
+                        className="drv-btn-dark"
+                        onClick={handleSimulateSignalLoss}
+                    >
+                        Simulate Signal Loss (Fallback)
+                    </button>
+                </div>
             </div>
         </div>
     );
 
     return (
-        <div className="drv-page">
-            <header className="drv-header">
-                <div className="drv-header-inner">
-                    <div className="drv-brand">
-                        <div className="drv-brand-icon"><FaBus /></div>
-                        <div className="drv-brand-text">
-                            <div className="drv-title-line">
-                                <h1 className="drv-title">Driver Operations</h1>
-                                <span
-                                    className={`drv-dot ${connectionState.connected ? 'drv-dot-ok' : 'drv-dot-bad'}`}
-                                    title={connectionState.connected ? 'Online' : 'Offline'}
-                                />
-                            </div>
-                            <p className="drv-subtitle">
-                                Bus {bus.busNumber} · {bus.routeName}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="drv-header-right">
-                        <div className="drv-pill drv-desktop-only" title={gpsError || `Quality: ${gpsQuality}`}>
-                            <FaSatellite />
-                            <span>
-                                {currentLocation
-                                    ? `GPS ${gpsAccuracy !== null ? `±${Math.round(gpsAccuracy)}m` : 'Active'}`
-                                    : (gpsError ? 'GPS Error' : 'GPS Wait')}
-                            </span>
-                        </div>
-
-                        {tripActive && (
-                            <button
-                                type="button"
-                                className="drv-sos-btn"
-                                onClick={() => setShowSosDialog(true)}
-                                title="Emergency SOS"
-                            >
-                                <FaExclamationCircle /> SOS
-                            </button>
-                        )}
-
-                        <button type="button" className="drv-logout-btn" onClick={logout}>
-                            <FaSignOutAlt /> Logout
-                        </button>
-                    </div>
-                </div>
-            </header>
-
-            {toast && (
-                <div className={`drv-toast ${toast.type === 'error' ? 'drv-toast-err' : 'drv-toast-ok'}`} role="status">
-                    <span>{toast.text || toast.message}</span>
-                    <button type="button" className="drv-toast-close" onClick={() => setToast(null)}>×</button>
-                </div>
-            )}
+        <AppShell
+            icon={<FaBus />}
+            title="Driver Operations"
+            subtitle={`Bus ${bus.busNumber} · ${bus.routeName}`}
+            statusDot={
+                <Badge tone={connectionState.connected ? 'success' : 'danger'}>
+                    {connectionState.connected ? 'Online' : 'Offline'}
+                </Badge>
+            }
+            actions={
+                <>
+                    <Badge
+                        tone={currentLocation ? 'info' : gpsError ? 'danger' : 'neutral'}
+                        className="drv-desktop-only"
+                        title={gpsError || `Quality: ${gpsQuality}`}
+                    >
+                        <FaSatellite />
+                        <span>
+                            {currentLocation
+                                ? `GPS ${gpsAccuracy !== null ? `±${Math.round(gpsAccuracy)}m` : 'Active'}`
+                                : (gpsError ? 'GPS Error' : 'GPS Wait')}
+                        </span>
+                    </Badge>
+                    {tripActive && (
+                        <Button
+                            variant="danger"
+                            size="sm"
+                            onClick={() => setShowSosDialog(true)}
+                            title="Emergency SOS"
+                        >
+                            <FaExclamationCircle /> SOS
+                        </Button>
+                    )}
+                    <Button variant="primary" size="sm" onClick={logout}>
+                        <FaSignOutAlt /> Logout
+                    </Button>
+                </>
+            }
+        >
+            <Toast toast={toast} onClose={() => setToast(null)} />
 
             {showEndTripConfirm && (
                 <div className="modal-overlay" onClick={() => setShowEndTripConfirm(false)}>
@@ -1019,7 +1033,6 @@ function DriverDashboard() {
                 </div>
             )}
 
-            <main className="drv-main">
                 {/* Desktop 3-Card Summary (Whole-Trip Progress — Zero Map Duplication) */}
                 <section className="drv-kpi-strip" aria-label="Trip summary">
                     <div className="drv-kpi-card drv-kpi-spotlight">
@@ -1267,8 +1280,7 @@ function DriverDashboard() {
                         )}
                     </div>
                 </section>
-            </main>
-        </div>
+        </AppShell>
     );
 }
 

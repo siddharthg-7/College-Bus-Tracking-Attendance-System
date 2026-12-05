@@ -10,6 +10,7 @@ const attendanceLockService = require('../services/attendanceLock.service');
 const notificationService = require('../services/notification.service');
 const googleRoutesEtaService = require('../services/googleRoutesEta.service');
 const cacheService = require('../services/cache.service');
+const crowdLocationService = require('../services/crowdLocation.service');
 const { authenticate, authorize } = require('../middleware/auth.middleware');
 
 const db = getInstance();
@@ -204,6 +205,7 @@ router.post('/trip/end', authenticate, authorize('driver'), async (req, res, nex
         );
 
         await cacheService.deleteBusLocation(trip.bus_id);
+        crowdLocationService.clearBusState(trip.bus_id);
 
         // Notify clients that trip has ended
         if (notificationService.socketIO) {
@@ -395,6 +397,140 @@ router.get('/reverse-geocode', authenticate, authorize('driver'), async (req, re
                 area: ''
             }
         });
+    } catch (error) {
+        next(error);
+    }
+});
+
+/**
+ * POST /api/driver/cell-location
+ * Tier 3 Fallback: Resolve cell tower IDs (MCC/MNC/LAC/CellID) to route coordinates
+ */
+router.post('/cell-location', authenticate, authorize('driver'), async (req, res, next) => {
+    try {
+        const driverId = req.user.id;
+        const { mcc, mnc, lac, cellId } = req.body || {};
+        const trip = db.queryOne(
+            `SELECT t.id as trip_id, t.route_id, b.id as bus_id
+             FROM trips t
+             JOIN buses b ON t.bus_id = b.id
+             WHERE t.driver_id = ? AND t.status = 'active'`,
+            [driverId]
+        );
+        if (!trip) {
+            return res.status(404).json({ success: false, message: 'No active trip found' });
+        }
+
+        crowdLocationService.ensureRouteTowers(trip.route_id);
+        const resolved = crowdLocationService.resolveCellTower(mcc, mnc, lac, cellId);
+        if (!resolved) {
+            return res.status(404).json({ success: false, message: 'Cell tower not mapped on route' });
+        }
+
+        const payload = {
+            busId: trip.bus_id,
+            routeId: trip.route_id,
+            latitude: resolved.latitude,
+            longitude: resolved.longitude,
+            speed: 25,
+            source: 'cell_tower',
+            stopName: resolved.stopName,
+            timestamp: new Date().toISOString()
+        };
+
+        await cacheService.setBusLocation(trip.bus_id, payload);
+        const { stopsStatus, etaSource } = await attendanceLockService.updateAttendanceLocksWithTraffic(
+            trip.trip_id,
+            trip.route_id,
+            { lat: payload.latitude, lng: payload.longitude }
+        );
+
+        if (notificationService.socketIO) {
+            notificationService.socketIO.emit('receive-location', payload);
+            notificationService.socketIO.emit('eta-update', {
+                busId: trip.bus_id,
+                routeId: trip.route_id,
+                etaSource,
+                stops: stopsStatus,
+                updatedAt: payload.timestamp
+            });
+        }
+
+        res.json({ success: true, data: payload });
+    } catch (error) {
+        next(error);
+    }
+});
+
+/**
+ * POST /api/driver/simulate-signal-loss
+ * Hackathon Demo Trigger: Marks Driver GPS stale and emits schedule/cell fallback without stopping the trip
+ */
+router.post('/simulate-signal-loss', authenticate, authorize('driver'), async (req, res, next) => {
+    try {
+        const driverId = req.user.id;
+        const mode = req.body?.mode === 'cell_tower' ? 'cell_tower' : 'schedule_estimate';
+        const trip = db.queryOne(
+            `SELECT t.id as trip_id, t.route_id, b.id as bus_id, b.current_lat, b.current_lng
+             FROM trips t
+             JOIN buses b ON t.bus_id = b.id
+             WHERE t.driver_id = ? AND t.status = 'active'`,
+            [driverId]
+        );
+        if (!trip) {
+            return res.status(404).json({ success: false, message: 'No active trip found' });
+        }
+
+        crowdLocationService.markDriverStale(trip.bus_id);
+        crowdLocationService.ensureRouteTowers(trip.route_id);
+
+        let fallback = null;
+        if (mode === 'cell_tower') {
+            const tower = db.queryOne('SELECT mcc, mnc, lac, cell_id FROM cell_towers WHERE route_id = ? LIMIT 1', [trip.route_id]);
+            if (tower) {
+                fallback = crowdLocationService.resolveCellTower(tower.mcc, tower.mnc, tower.lac, tower.cell_id);
+            }
+        }
+        if (!fallback) {
+            fallback = crowdLocationService.estimateFromSchedule(
+                trip.route_id,
+                trip.current_lat && trip.current_lng ? { latitude: trip.current_lat, longitude: trip.current_lng } : null,
+                35
+            );
+        }
+        if (!fallback) {
+            return res.status(400).json({ success: false, message: 'Unable to estimate fallback position' });
+        }
+
+        const payload = {
+            busId: trip.bus_id,
+            routeId: trip.route_id,
+            latitude: fallback.latitude,
+            longitude: fallback.longitude,
+            speed: fallback.speed ?? 30,
+            source: fallback.source,
+            timestamp: new Date().toISOString()
+        };
+
+        await cacheService.setBusLocation(trip.bus_id, payload);
+        const { stopsStatus, etaSource } = await attendanceLockService.updateAttendanceLocksWithTraffic(
+            trip.trip_id,
+            trip.route_id,
+            { lat: payload.latitude, lng: payload.longitude }
+        );
+
+        if (notificationService.socketIO) {
+            notificationService.socketIO.emit('receive-location', payload);
+            notificationService.socketIO.emit('eta-update', {
+                busId: trip.bus_id,
+                routeId: trip.route_id,
+                etaSource,
+                stops: stopsStatus,
+                updatedAt: payload.timestamp
+            });
+        }
+
+        res.json({ success: true, data: payload });
     } catch (error) {
         next(error);
     }

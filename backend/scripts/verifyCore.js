@@ -6,6 +6,7 @@
 const assert = require('assert');
 const { getInstance } = require('../services/database.service');
 const attendanceLockService = require('../services/attendanceLock.service');
+const crowdLocationService = require('../services/crowdLocation.service');
 
 const db = getInstance();
 
@@ -44,4 +45,32 @@ const lockStatus = attendanceLockService.shouldLockAttendance(
 );
 assert.strictEqual(lockStatus, true, 'Expected attendance to lock when bus is at stop');
 
-console.log(`CORE_VERIFY_OK: WAL=${jm}, routes=ok, stops=${stops.length}, fallbackEta=${fallbackEta}m`);
+// 3. Fallback resilience: cell_towers, crowd GPS outlier rejection + median, schedule interpolation
+const cellTable = db.queryOne("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'cell_towers'");
+assert(cellTable, 'Expected cell_towers table to exist');
+
+crowdLocationService.ensureRouteTowers(route.id);
+const sampleTower = db.queryOne('SELECT mcc, mnc, lac, cell_id FROM cell_towers WHERE route_id = ? LIMIT 1', [route.id]);
+assert(sampleTower, 'Expected sample cell tower for route');
+const resolvedTower = crowdLocationService.resolveCellTower(sampleTower.mcc, sampleTower.mnc, sampleTower.lac, sampleTower.cell_id);
+assert.strictEqual(resolvedTower?.source, 'cell_tower', 'Expected cell tower lookup to resolve');
+
+const outlier = crowdLocationService.addCrowdPing(999, 1001, route.id, { latitude: 0, longitude: 0, speed: 10 });
+assert.strictEqual(outlier.accepted, false, 'Expected far outlier ping to be rejected');
+
+const validCrowd = crowdLocationService.addCrowdPing(999, 1002, route.id, {
+    latitude: firstStop.latitude,
+    longitude: firstStop.longitude,
+    speed: 25
+});
+assert.strictEqual(validCrowd.accepted, true, 'Expected on-route rider ping to be accepted');
+assert.strictEqual(validCrowd.source, 'crowd_gps');
+crowdLocationService.clearBusState(999);
+
+const sched = crowdLocationService.estimateFromSchedule(route.id, {
+    latitude: firstStop.latitude,
+    longitude: firstStop.longitude
+}, 30);
+assert(Number.isFinite(sched?.latitude) && sched?.source === 'schedule_estimate', 'Expected schedule interpolation fallback');
+
+console.log(`CORE_VERIFY_OK: WAL=${jm}, routes=ok, stops=${stops.length}, fallbackEta=${fallbackEta}m, resilience=ok`);

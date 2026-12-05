@@ -172,6 +172,21 @@ class DatabaseService {
             CREATE INDEX IF NOT EXISTS idx_buses_location ON buses(current_lat, current_lng);
             CREATE INDEX IF NOT EXISTS idx_history_trip ON trip_history(trip_id);
             CREATE INDEX IF NOT EXISTS idx_stop_visits_trip_date ON stop_visits(trip_id, date);
+
+            CREATE TABLE IF NOT EXISTS cell_towers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                mcc INTEGER NOT NULL,
+                mnc INTEGER NOT NULL,
+                lac INTEGER NOT NULL,
+                cell_id INTEGER NOT NULL,
+                route_id TEXT,
+                stop_id INTEGER,
+                latitude REAL NOT NULL,
+                longitude REAL NOT NULL,
+                FOREIGN KEY (route_id) REFERENCES routes(id) ON DELETE CASCADE,
+                FOREIGN KEY (stop_id) REFERENCES stops(id) ON DELETE CASCADE,
+                UNIQUE(mcc, mnc, lac, cell_id)
+            );
         `);
 
         // Only auto-seed in non-production when the database is completely empty

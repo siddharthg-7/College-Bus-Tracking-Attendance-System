@@ -23,6 +23,7 @@ import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
 import AdminMap from '../components/AdminMap';
 import websocketService from '../services/websocket.service';
+import { AppShell, Badge, Button, StatCard } from '../components/ui';
 import './AdminDashboard.css';
 
 // SQLite returns "YYYY-MM-DD HH:MM:SS" in UTC with no zone; mark it UTC so local time is right
@@ -250,72 +251,39 @@ function AdminDashboard() {
     const attendancePct = totalAttendance > 0 ? Math.round((presentCount / totalAttendance) * 100) : 0;
 
     return (
-        <div className="admin-ops">
-            <header className="ops-header">
-                <div className="ops-header-inner">
-                    <div className="ops-brand">
-                        <div className="ops-title-row">
-                            <h1 className="ops-title">Fleet Operations</h1>
-                            <span className={`ops-live-pill ${wsConnected ? '' : 'offline'}`}>
-                                <span className="ops-live-dot" /> {wsConnected ? 'Live' : 'Offline'}
-                            </span>
-                        </div>
-                        <p className="ops-subtitle">Campus bus tracking, route status, and attendance locks</p>
-                    </div>
-                    <div className="ops-header-actions">
-                        {pollError && (
-                            <span className="ops-poll-warn" role="status">
-                                Sync delayed
-                            </span>
-                        )}
-                        <button
-                            type="button"
-                            className="btn btn-secondary ops-btn"
-                            onClick={() => fetchDashboardData(true)}
-                            disabled={refreshing}
-                        >
-                            <FaSyncAlt className={refreshing ? 'spin' : ''} />
-                            <span>{refreshing ? 'Refreshing' : 'Refresh'}</span>
-                        </button>
-                        <button type="button" className="btn btn-primary ops-btn" onClick={logout}>
-                            Logout
-                        </button>
-                    </div>
-                </div>
-            </header>
-
-            <main className="ops-main">
+        <AppShell
+            icon={<FaBus />}
+            title="Fleet Operations"
+            subtitle="Campus bus tracking, route status, and attendance locks"
+            statusDot={
+                <Badge tone={wsConnected ? 'success' : 'danger'}>
+                    {wsConnected ? 'Live' : 'Offline'}
+                </Badge>
+            }
+            actions={
+                <>
+                    {pollError && <Badge tone="warning">Sync delayed</Badge>}
+                    <Button
+                        variant="secondary"
+                        onClick={() => fetchDashboardData(true)}
+                        disabled={refreshing}
+                    >
+                        <FaSyncAlt className={refreshing ? 'spin' : ''} />
+                        <span>{refreshing ? 'Refreshing' : 'Refresh'}</span>
+                    </Button>
+                    <Button variant="primary" onClick={logout}>
+                        Logout
+                    </Button>
+                </>
+            }
+        >
                 <section className="ops-kpi-grid" aria-label="Fleet summary">
-                    <div className="ops-kpi">
-                        <span className="ops-kpi-label">Total Buses</span>
-                        <span className="ops-kpi-value">{stats.totalBuses}</span>
-                        <span className="ops-kpi-meta ops-meta-good">{stats.activeBuses} active</span>
-                    </div>
-                    <div className="ops-kpi">
-                        <span className="ops-kpi-label">Active Trips</span>
-                        <span className="ops-kpi-value">{stats.activeTrips}</span>
-                        <span className="ops-kpi-meta">On route now</span>
-                    </div>
-                    <div className="ops-kpi">
-                        <span className="ops-kpi-label">Routes</span>
-                        <span className="ops-kpi-value">{stats.totalRoutes}</span>
-                        <span className="ops-kpi-meta">Operational</span>
-                    </div>
-                    <div className="ops-kpi">
-                        <span className="ops-kpi-label">Drivers</span>
-                        <span className="ops-kpi-value">{stats.totalDrivers}</span>
-                        <span className="ops-kpi-meta">Assigned fleet</span>
-                    </div>
-                    <div className="ops-kpi">
-                        <span className="ops-kpi-label">Students</span>
-                        <span className="ops-kpi-value">{stats.totalStudents}</span>
-                        <span className="ops-kpi-meta">Registered</span>
-                    </div>
-                    <div className="ops-kpi">
-                        <span className="ops-kpi-label">Today&apos;s Attendance</span>
-                        <span className="ops-kpi-value">{presentCount}</span>
-                        <span className="ops-kpi-meta">of {totalAttendance} ({attendancePct}%)</span>
-                    </div>
+                    <StatCard tone="blue" label="Total Buses" value={stats.totalBuses} sub={`${stats.activeBuses} active`} />
+                    <StatCard tone="green" label="Active Trips" value={stats.activeTrips} sub="On route now" />
+                    <StatCard tone="slate" label="Routes" value={stats.totalRoutes} sub="Operational" />
+                    <StatCard tone="slate" label="Drivers" value={stats.totalDrivers} sub="Assigned fleet" />
+                    <StatCard tone="blue" label="Students" value={stats.totalStudents} sub="Registered" />
+                    <StatCard tone="green" label="Today's Attendance" value={presentCount} sub={`of ${totalAttendance} (${attendancePct}%)`} />
                 </section>
 
                 <section className="ops-workspace">
@@ -554,8 +522,7 @@ function AdminDashboard() {
                         )}
                     </div>
                 </section>
-            </main>
-        </div>
+        </AppShell>
     );
 }
 
