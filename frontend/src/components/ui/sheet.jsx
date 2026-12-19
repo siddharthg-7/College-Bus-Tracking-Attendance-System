@@ -10,7 +10,7 @@ const SheetPortal = SheetPrimitive.Portal;
 
 const SheetOverlay = React.forwardRef(({ className, ...props }, ref) => (
   <SheetPrimitive.Overlay
-    className={cn('fixed inset-0 z-50 bg-slate-950/35 backdrop-blur-[2px]', className)}
+    className={cn('fixed inset-0 z-[1200] bg-slate-950/35 backdrop-blur-[2px]', className)}
     {...props}
     ref={ref}
   />
@@ -28,7 +28,7 @@ const SheetContent = React.forwardRef(({ side = 'right', className, children, ..
       <SheetPrimitive.Content
         ref={ref}
         className={cn(
-          'fixed z-50 flex flex-col bg-white border-slate-200 shadow-2xl overflow-y-auto p-6',
+          'fixed z-[1200] flex flex-col bg-white border-slate-200 shadow-2xl overflow-y-auto p-6',
           sideClasses,
           className
         )}

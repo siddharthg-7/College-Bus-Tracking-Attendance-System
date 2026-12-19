@@ -805,7 +805,7 @@ function AdminDashboard() {
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
                                         className="text-red-600 focus:bg-red-50 focus:text-red-700"
-                                        onClick={() => setLogoutOpen(true)}
+                                        onSelect={() => setLogoutOpen(true)}
                                     >
                                         <LogOut className="h-4 w-4" />
                                         Logout

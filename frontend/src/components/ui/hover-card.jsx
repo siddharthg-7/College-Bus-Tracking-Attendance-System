@@ -12,7 +12,7 @@ const HoverCardContent = React.forwardRef(({ className, align = 'center', sideOf
       align={align}
       sideOffset={sideOffset}
       className={cn(
-        'z-50 w-64 rounded-xl border border-slate-200 bg-white p-3.5 text-sm text-slate-900 shadow-lg outline-none',
+        'z-[1200] w-64 rounded-xl border border-slate-200 bg-white p-3.5 text-sm text-slate-900 shadow-lg outline-none',
         className
       )}
       {...props}
