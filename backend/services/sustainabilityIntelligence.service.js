@@ -9,6 +9,7 @@
 
 const axios = require('axios');
 const { getInstance } = require('./database.service');
+const { getLocalDateIST } = require('../utils/date');
 
 const STANDARD_BUS_CAPACITY = 50;
 // Average diesel bus fuel burn ~0.28 L/km vs smaller shuttle ~0.16 L/km; ~2.68 kg CO2 per liter diesel
@@ -24,7 +25,7 @@ class SustainabilityIntelligenceService {
      * Compute per-route demand, boarding probability, capacity utilization, and eco recommendations.
      */
     computeRouteIntelligence() {
-        const today = new Date().toISOString().split('T')[0];
+        const today = getLocalDateIST();
 
         const routes = this.db.query(
             `SELECT r.id, r.name,

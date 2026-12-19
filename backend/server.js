@@ -19,6 +19,7 @@ const stopVerificationService = require('./services/stopVerification.service');
 const attendanceTrustService = require('./services/attendanceTrust.service');
 const cacheService = require('./services/cache.service');
 const crowdLocationService = require('./services/crowdLocation.service');
+const gpsAnomalyService = require('./services/gpsAnomaly.service');
 
 // Middleware
 const errorHandler = require('./middleware/error.middleware');
@@ -34,21 +35,35 @@ const setupRoutes = require('./routes/setup.routes');
 const app = express();
 const server = http.createServer(app);
 
+const allowedOrigins = process.env.ALLOWED_ORIGINS
+    ? process.env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
+    : null;
+
 // Initialize Socket.IO
 const io = socketIO(server, {
     cors: {
-        origin: "*", // Allow all origins for development (mobile/IP access)
+        origin: allowedOrigins || "*",
         methods: ['GET', 'POST']
     }
 });
 
+// Security headers & request body limits
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-XSS-Protection', '1; mode=block');
+    next();
+});
+
 // Middleware
 app.use(cors({
-    origin: true, // Reflect request origin
+    origin: allowedOrigins || true,
     credentials: true
 }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // API Routes (MUST come before static file serving)
 app.use('/api/auth', authRoutes);
@@ -111,6 +126,17 @@ function emitToAuthenticated(event, payload) {
 }
 
 /**
+ * Emit route-scoped telemetry to admins and clients subscribed to that route
+ */
+function emitToRoute(routeId, event, payload) {
+    if (routeId) {
+        io.to('admin').to(`route:${routeId}`).emit(event, payload);
+    } else {
+        emitToAuthenticated(event, payload);
+    }
+}
+
+/**
  * Socket.IO Connection Handler
  */
 io.on('connection', (socket) => {
@@ -140,19 +166,55 @@ io.on('connection', (socket) => {
             // Join user-specific room for notifications
             socket.join(`user-${user.id}`);
 
+            // Join role & route-scoped rooms (D6)
+            let userRouteId = null;
+            let userBusId = null;
+            if (user.role === 'admin') {
+                socket.join('admin');
+            } else if (user.role === 'driver') {
+                const driverBus = db.queryOne('SELECT id, route_id FROM buses WHERE driver_id = ?', [user.id]);
+                if (driverBus?.route_id) {
+                    userRouteId = driverBus.route_id;
+                    userBusId = driverBus.id;
+                    socket.join(`route:${userRouteId}`);
+                }
+            } else if (user.role === 'student') {
+                const studentRoute = db.queryOne(
+                    `SELECT s.route_id, b.id as bus_id
+                     FROM student_stops ss
+                     JOIN stops s ON ss.stop_id = s.id
+                     LEFT JOIN buses b ON b.route_id = s.route_id
+                     WHERE ss.student_id = ?`,
+                    [user.id]
+                );
+                if (studentRoute?.route_id) {
+                    userRouteId = studentRoute.route_id;
+                    userBusId = studentRoute.bus_id || null;
+                    socket.join(`route:${userRouteId}`);
+                }
+            }
+
             socket.emit('authenticated', {
                 userId: user.id,
-                role: user.role
+                role: user.role,
+                routeId: userRouteId
             });
 
             console.log(`✅ User authenticated: ${user.username} (${user.role})`);
 
-            // If student or admin, immediately push last known locations for instant map load
-            if (user.role === 'student' || user.role === 'admin') {
+            // If student or admin, immediately push last known locations (scoped for students)
+            if (user.role === 'admin') {
                 const locations = await cacheService.getAllBusLocations();
                 locations.forEach(loc => {
                     socket.emit('receive-location', loc);
                 });
+            } else if (user.role === 'student' && userBusId) {
+                const locations = await cacheService.getAllBusLocations();
+                locations
+                    .filter(loc => String(loc.busId) === String(userBusId))
+                    .forEach(loc => {
+                        socket.emit('receive-location', loc);
+                    });
             }
         } catch (error) {
             socket.emit('auth-error', { message: 'Invalid token' });
@@ -180,6 +242,14 @@ io.on('connection', (socket) => {
 
             if (!bus || !bus.trip_id) return;
 
+            const gpsCheck = gpsAnomalyService.inspectLocationPing({
+                busId: bus.id,
+                tripId: bus.trip_id,
+                latitude,
+                longitude
+            });
+            if (!gpsCheck.valid) return;
+
             // Update live location
             db.execute(
                 `UPDATE buses SET current_lat = ?, current_lng = ?, last_updated = CURRENT_TIMESTAMP WHERE id = ?`,
@@ -201,7 +271,7 @@ io.on('connection', (socket) => {
             );
             if (newlyVisited.length > 0) {
                 attendanceTrustService.recordStopArrivalOutcomes(bus.trip_id, bus.route_id, newlyVisited);
-                emitToAuthenticated('stops-visited', {
+                emitToRoute(bus.route_id, 'stops-visited', {
                     busId: bus.id,
                     routeId: bus.route_id,
                     stops: newlyVisited
@@ -234,8 +304,8 @@ io.on('connection', (socket) => {
             // Store in Redis Cache for instant load
             cacheService.setBusLocation(bus.id, payload);
             
-            emitToAuthenticated('receive-location', payload);
-            emitToAuthenticated('eta-update', {
+            emitToRoute(bus.route_id, 'receive-location', payload);
+            emitToRoute(bus.route_id, 'eta-update', {
                 busId: bus.id,
                 routeId: bus.route_id,
                 etaSource,
@@ -323,7 +393,7 @@ io.on('connection', (socket) => {
             );
             if (newlyVisited.length > 0) {
                 attendanceTrustService.recordStopArrivalOutcomes(bus.trip_id, bus.route_id, newlyVisited);
-                emitToAuthenticated('stops-visited', {
+                emitToRoute(bus.route_id, 'stops-visited', {
                     busId: bus.id,
                     routeId: bus.route_id,
                     stops: newlyVisited
@@ -356,8 +426,8 @@ io.on('connection', (socket) => {
             // Store in Redis Cache
             cacheService.setBusLocation(bus.id, payload);
             
-            emitToAuthenticated('receive-location', payload);
-            emitToAuthenticated('eta-update', {
+            emitToRoute(bus.route_id, 'receive-location', payload);
+            emitToRoute(bus.route_id, 'eta-update', {
                 busId: bus.id,
                 routeId: bus.route_id,
                 etaSource,
@@ -414,8 +484,8 @@ io.on('connection', (socket) => {
             );
 
             cacheService.setBusLocation(studentStop.bus_id, result);
-            emitToAuthenticated('receive-location', result);
-            emitToAuthenticated('eta-update', {
+            emitToRoute(studentStop.route_id, 'receive-location', result);
+            emitToRoute(studentStop.route_id, 'eta-update', {
                 busId: studentStop.bus_id,
                 routeId: studentStop.route_id,
                 etaSource,

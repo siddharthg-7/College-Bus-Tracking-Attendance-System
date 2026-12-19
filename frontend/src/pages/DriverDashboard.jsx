@@ -102,9 +102,9 @@ function DriverDashboard() {
     const STATIONARY_UPDATE_INTERVAL = 30000; // 30 seconds when stationary
     const STATIONARY_THRESHOLD = 0.5; // m/s (1.8 km/h)
 
-    // UI state (Desktop tabs, Map 2D/3D view, & Mobile collapsible dropdowns)
-    const [mapView, setMapView] = useState('2d'); // '2d' | '3d'
+    // UI state (Desktop tabs & Mobile collapsible dropdowns)
     const [rightTab, setRightTab] = useState('stops'); // 'stops' | 'actions'
+    const [boardingModal, setBoardingModal] = useState(null); // { stop, students }
     const [mobileOpen, setMobileOpen] = useState({
         telemetry: false,
         stops: false,
@@ -236,7 +236,6 @@ function DriverDashboard() {
             startLocationTracking();
 
             if (isTripActive) {
-                setMapView('3d');
                 fetchManifest();
             }
 
@@ -576,7 +575,6 @@ function DriverDashboard() {
 
                 tripActiveRef.current = true;
                 setTripActive(true);
-                setMapView('3d');
                 startLocationTracking();
                 fetchManifest();
                 setToast({ type: 'success', message: 'Trip started! Your location is now being shared.' });
@@ -699,7 +697,6 @@ function DriverDashboard() {
                 tripActiveRef.current = false;
                 setTripActive(false);
                 stopRouteSimulation();
-                setMapView('2d');
                 setStopEtas({});
                 stopLocationTracking();
                 setCurrentLocation(null);
@@ -864,6 +861,37 @@ function DriverDashboard() {
 
     const formatPickups = (count) => (count > 0 ? `${count} boarding` : 'No pickups');
 
+    const openBoardingModal = async (stopId) => {
+        try {
+            const res = await axios.get(`/api/driver/stop-students/${stopId}`);
+            if (res.data?.success) {
+                setBoardingModal(res.data.data);
+            }
+        } catch (err) {
+            setToast({ type: 'error', message: 'Failed to load stop students' });
+        }
+    };
+
+    const handleVerifyBoarding = async (studentId, boarded) => {
+        if (!boardingModal?.stop?.id) return;
+        try {
+            await axios.post('/api/driver/verify-boarding', {
+                studentId,
+                stopId: boardingModal.stop.id,
+                boarded
+            });
+            setBoardingModal((prev) => ({
+                ...prev,
+                students: prev.students.map((s) =>
+                    s.student_id === studentId ? { ...s, verified_boarded: boarded ? 1 : 0 } : s
+                )
+            }));
+            setToast({ type: 'success', message: `Marked student as ${boarded ? 'boarded' : 'no-show'}.` });
+        } catch (err) {
+            setToast({ type: 'error', message: 'Failed to verify boarding' });
+        }
+    };
+
     const renderStopsList = () => (
         <div className="drv-stops-list">
             {manifest.length === 0 ? (
@@ -874,7 +902,13 @@ function DriverDashboard() {
                     const etaValue = etaInfo?.eta;
                     const isNext = nextStop && stop.stop_id === nextStop.stop_id && !etaInfo?.visited;
                     return (
-                        <div key={stop.stop_id} className={`drv-stop-row ${isNext ? 'is-next' : ''}`}>
+                        <div
+                            key={stop.stop_id}
+                            className={`drv-stop-row ${isNext ? 'is-next' : ''}`}
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => openBoardingModal(stop.stop_id)}
+                            title="Tap to verify student boarding"
+                        >
                             <div className="drv-stop-left">
                                 <span className={`drv-stop-node ${etaInfo?.visited ? 'visited' : isNext ? 'next' : ''}`} />
                                 <div>
@@ -890,7 +924,7 @@ function DriverDashboard() {
                                     </div>
                                 </div>
                             </div>
-                            <div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                                 {etaInfo?.visited ? (
                                     <span className="drv-eta-pill drv-eta-visited">Visited</span>
                                 ) : etaValue !== null && etaValue !== undefined ? (
@@ -900,6 +934,17 @@ function DriverDashboard() {
                                 ) : (
                                     <span className="drv-eta-pill drv-eta-muted">--</span>
                                 )}
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        openBoardingModal(stop.stop_id);
+                                    }}
+                                    title="Verify student boarding at this stop"
+                                >
+                                    Verify
+                                </Button>
                             </div>
                         </div>
                     );
@@ -1004,6 +1049,69 @@ function DriverDashboard() {
             }
         >
             <Toast toast={toast} onClose={() => setToast(null)} />
+
+            {boardingModal && (
+                <div className="modal-overlay" onClick={() => setBoardingModal(null)}>
+                    <div className="modal-content card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px', maxHeight: '80vh', overflowY: 'auto' }}>
+                        <h2 className="section-title" style={{ color: '#0f172a' }}>
+                            Verify Boarding · {boardingModal.stop?.name}
+                        </h2>
+                        <p style={{ marginBottom: '12px', fontSize: '13px', color: '#64748b' }}>
+                            Confirm actual student boarding at this stop without changing student intent records.
+                        </p>
+                        {boardingModal.students.length === 0 ? (
+                            <p style={{ fontSize: '14px', color: '#64748b' }}>No students assigned to this stop.</p>
+                        ) : (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '14px' }}>
+                                {boardingModal.students.map((st) => (
+                                    <div
+                                        key={st.student_id}
+                                        style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'space-between',
+                                            gap: '8px',
+                                            padding: '8px 10px',
+                                            borderRadius: '8px',
+                                            border: '1px solid #e2e8f0',
+                                            background: '#f8fafc'
+                                        }}
+                                    >
+                                        <div>
+                                            <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>
+                                                {st.full_name || st.username}
+                                            </div>
+                                            <div style={{ fontSize: '11px', color: '#64748b' }}>
+                                                Intent: {st.intention_status || 'unmarked'}
+                                                {st.verified_boarded === 1 ? ' · Boarded' : st.verified_boarded === 0 ? ' · No-Show' : ''}
+                                            </div>
+                                        </div>
+                                        <div style={{ display: 'flex', gap: '6px' }}>
+                                            <Button
+                                                variant={st.verified_boarded === 1 ? 'primary' : 'secondary'}
+                                                size="sm"
+                                                onClick={() => handleVerifyBoarding(st.student_id, true)}
+                                            >
+                                                Boarded
+                                            </Button>
+                                            <Button
+                                                variant={st.verified_boarded === 0 ? 'danger' : 'secondary'}
+                                                size="sm"
+                                                onClick={() => handleVerifyBoarding(st.student_id, false)}
+                                            >
+                                                No-Show
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                        <Button variant="secondary" onClick={() => setBoardingModal(null)} style={{ width: '100%' }}>
+                            Close
+                        </Button>
+                    </div>
+                </div>
+            )}
 
             {showEndTripConfirm && (
                 <div className="modal-overlay" onClick={() => setShowEndTripConfirm(false)}>
@@ -1138,18 +1246,6 @@ function DriverDashboard() {
                             <div className="drv-map-title">
                                 <FaMapMarkerAlt /> <span>Route Map</span>
                             </div>
-                            <div className="drv-view-wrap">
-                                <label htmlFor="drv-map-view" className="drv-view-label">View</label>
-                                <select
-                                    id="drv-map-view"
-                                    className="drv-view-select"
-                                    value={mapView}
-                                    onChange={(e) => setMapView(e.target.value)}
-                                >
-                                    <option value="2d">2D · Traffic</option>
-                                    <option value="3d">3D · Navigation</option>
-                                </select>
-                            </div>
                         </div>
 
                         <div className="drv-trip-bar drv-desktop-only-flex">
@@ -1176,8 +1272,6 @@ function DriverDashboard() {
                                 busLocation={currentLocation}
                                 stopEtas={stopEtas}
                                 showTraffic={true}
-                                prefer3DFallback={true}
-                                viewMode={mapView}
                                 height="410px"
                             />
                             {tripActive && (nextStop || targetStop) && (

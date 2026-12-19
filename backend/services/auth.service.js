@@ -82,6 +82,35 @@ class AuthService {
     }
 
     /**
+     * Change password for an authenticated user
+     */
+    async changePassword(userId, currentPassword, newPassword) {
+        if (!newPassword || newPassword.length < 6) {
+            throw new Error('New password must be at least 6 characters');
+        }
+
+        const user = this.db.queryOne(
+            'SELECT id, password FROM users WHERE id = ?',
+            [userId]
+        );
+        if (!user) {
+            throw new Error('User not found');
+        }
+
+        const isValid = await bcrypt.compare(currentPassword, user.password);
+        if (!isValid) {
+            throw new Error('Current password is incorrect');
+        }
+
+        const hashed = await bcrypt.hash(newPassword, 10);
+        this.db.execute(
+            'UPDATE users SET password = ? WHERE id = ?',
+            [hashed, userId]
+        );
+        return true;
+    }
+
+    /**
      * Register a new user (for future use)
      */
     async register(userData) {

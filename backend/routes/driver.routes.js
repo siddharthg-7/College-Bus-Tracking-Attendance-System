@@ -13,7 +13,9 @@ const cacheService = require('../services/cache.service');
 const crowdLocationService = require('../services/crowdLocation.service');
 const stopVerificationService = require('../services/stopVerification.service');
 const attendanceTrustService = require('../services/attendanceTrust.service');
+const gpsAnomalyService = require('../services/gpsAnomaly.service');
 const { authenticate, authorize } = require('../middleware/auth.middleware');
+const { getLocalDateIST } = require('../utils/date');
 
 const db = getInstance();
 
@@ -381,6 +383,110 @@ router.get('/manifest', authenticate, authorize('driver'), (req, res, next) => {
 });
 
 /**
+ * GET /api/driver/stop-students/:stopId
+ * D4: Get students assigned to a stop with today's intention & actual boarding status
+ */
+router.get('/stop-students/:stopId', authenticate, authorize('driver'), (req, res, next) => {
+    try {
+        const driverId = req.user.id;
+        const stopId = parseInt(req.params.stopId, 10);
+        const today = getLocalDateIST();
+
+        const bus = db.queryOne('SELECT route_id FROM buses WHERE driver_id = ?', [driverId]);
+        if (!bus) {
+            return res.status(404).json({ success: false, message: 'No bus assigned' });
+        }
+
+        const stop = db.queryOne('SELECT id, name, route_id FROM stops WHERE id = ? AND route_id = ?', [stopId, bus.route_id]);
+        if (!stop) {
+            return res.status(404).json({ success: false, message: 'Stop not found on your route' });
+        }
+
+        const students = db.query(
+            `SELECT u.id as student_id, u.full_name, u.username,
+                    a.status as intention_status, a.verified_boarded, a.verified_at,
+                    (SELECT atl.verdict FROM attendance_trust_logs atl
+                     WHERE atl.student_id = u.id AND atl.date = ?
+                     ORDER BY atl.id DESC LIMIT 1) as trust_verdict
+             FROM student_stops ss
+             JOIN users u ON u.id = ss.student_id
+             LEFT JOIN attendance a ON a.student_id = u.id AND a.date = ?
+             WHERE ss.stop_id = ?
+             ORDER BY CASE WHEN a.status = 'present' THEN 0 ELSE 1 END, u.full_name`,
+            [today, today, stopId]
+        );
+
+        res.json({ success: true, data: { stop, students } });
+    } catch (error) {
+        next(error);
+    }
+});
+
+/**
+ * POST /api/driver/verify-boarding
+ * D4: Driver confirms actual boarding (boarded: true) or no-show (boarded: false)
+ */
+router.post('/verify-boarding', authenticate, authorize('driver'), (req, res, next) => {
+    try {
+        const driverId = req.user.id;
+        const { studentId, stopId, boarded } = req.body || {};
+        if (!studentId || !stopId || typeof boarded !== 'boolean') {
+            return res.status(400).json({
+                success: false,
+                message: 'studentId, stopId, and boolean boarded are required'
+            });
+        }
+
+        const today = getLocalDateIST();
+        const bus = db.queryOne('SELECT id, route_id FROM buses WHERE driver_id = ?', [driverId]);
+        if (!bus) {
+            return res.status(404).json({ success: false, message: 'No bus assigned' });
+        }
+
+        const trip = db.queryOne(
+            "SELECT id FROM trips WHERE driver_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1",
+            [driverId]
+        );
+
+        const existing = db.queryOne(
+            'SELECT id FROM attendance WHERE student_id = ? AND date = ? ORDER BY id DESC LIMIT 1',
+            [studentId, today]
+        );
+
+        const verifiedVal = boarded ? 1 : 0;
+        if (existing) {
+            db.execute(
+                'UPDATE attendance SET verified_boarded = ?, verified_at = CURRENT_TIMESTAMP WHERE id = ?',
+                [verifiedVal, existing.id]
+            );
+        } else {
+            db.execute(
+                `INSERT INTO attendance (student_id, stop_id, trip_id, date, status, confirmed_at, is_locked, verified_boarded, verified_at)
+                 VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 1, ?, CURRENT_TIMESTAMP)`,
+                [studentId, stopId, trip ? trip.id : null, today, boarded ? 'present' : 'absent', verifiedVal]
+            );
+        }
+
+        db.execute(
+            'INSERT INTO logs (trip_id, event_type, description, metadata) VALUES (?, ?, ?, ?)',
+            [
+                trip ? trip.id : null,
+                boarded ? 'boarding_verified' : 'boarding_noshow',
+                `Driver marked student #${studentId} as ${boarded ? 'boarded' : 'no-show'} at stop #${stopId}`,
+                JSON.stringify({ studentId, stopId, boarded })
+            ]
+        );
+
+        res.json({
+            success: true,
+            data: { studentId, stopId, verifiedBoarded: verifiedVal }
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+/**
  * GET /api/driver/reverse-geocode
  * Resolve readable street/area address from driver GPS coordinates
  */
@@ -432,6 +538,16 @@ router.post('/location', authenticate, authorize('driver'), async (req, res, nex
         );
         if (!trip) {
             return res.status(404).json({ success: false, message: 'No active trip found' });
+        }
+
+        const gpsCheck = gpsAnomalyService.inspectLocationPing({
+            busId: trip.bus_id,
+            tripId: trip.trip_id,
+            latitude,
+            longitude
+        });
+        if (!gpsCheck.valid) {
+            return res.status(400).json({ success: false, message: 'GPS coordinates out of range' });
         }
 
         const timestamp = new Date().toISOString();

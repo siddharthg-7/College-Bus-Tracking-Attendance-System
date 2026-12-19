@@ -8,6 +8,7 @@
 
 const { getInstance } = require('./database.service');
 const { haversineDistance } = require('../utils/haversine');
+const { getLocalDateIST } = require('../utils/date');
 
 function sigmoid(z) {
     return 1 / (1 + Math.exp(-z));
@@ -22,7 +23,7 @@ class AttendanceTrustService {
      * Evaluate a student's 'present' attendance confirmation and log the trust assessment.
      */
     evaluateAndLog({ studentId, stop, etaMinutes = null, location = null }) {
-        const today = new Date().toISOString().split('T')[0];
+        const today = getLocalDateIST();
         const reasons = [];
 
         // Feature 1: Physical reachability (student distance to stop vs bus ETA)
@@ -118,7 +119,7 @@ class AttendanceTrustService {
      * Get recent flagged/review confirmations for Admin Dashboard
      */
     getFlaggedSummary(limit = 10) {
-        const today = new Date().toISOString().split('T')[0];
+        const today = getLocalDateIST();
         return this.db.query(
             `SELECT atl.id, atl.student_id, u.full_name as student_name, u.username,
                     s.name as stop_name, atl.trust_score, atl.verdict, atl.reason,
@@ -137,7 +138,7 @@ class AttendanceTrustService {
      * Map flagged pickup counts per stop for Driver Manifest
      */
     getFlaggedCountsByStop(routeId) {
-        const today = new Date().toISOString().split('T')[0];
+        const today = getLocalDateIST();
         const rows = this.db.query(
             `SELECT atl.stop_id, COUNT(*) as flagged_count
              FROM attendance_trust_logs atl
@@ -158,7 +159,7 @@ class AttendanceTrustService {
      */
     recordStopArrivalOutcomes(tripId, routeId, newlyVisitedStops = []) {
         if (!newlyVisitedStops.length) return [];
-        const today = new Date().toISOString().split('T')[0];
+        const today = getLocalDateIST();
         const outcomes = [];
 
         for (const visited of newlyVisitedStops) {

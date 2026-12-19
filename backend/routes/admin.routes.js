@@ -6,9 +6,13 @@
 const express = require('express');
 const router = express.Router();
 const { getInstance } = require('../services/database.service');
+const attendanceLockService = require('../services/attendanceLock.service');
 const attendanceTrustService = require('../services/attendanceTrust.service');
 const sustainabilityIntelligenceService = require('../services/sustainabilityIntelligence.service');
+const gpsAnomalyService = require('../services/gpsAnomaly.service');
+const authService = require('../services/auth.service');
 const { authenticate, authorize } = require('../middleware/auth.middleware');
+const { getLocalDateIST } = require('../utils/date');
 
 const db = getInstance();
 
@@ -114,7 +118,7 @@ router.get('/logs', authenticate, authorize('admin'), (req, res, next) => {
 router.get('/analytics', authenticate, authorize('admin'), (req, res, next) => {
     try {
         const { startDate, endDate } = req.query;
-        const today = new Date().toISOString().split('T')[0];
+        const today = getLocalDateIST();
 
         // Attendance statistics
         const attendanceStats = db.queryOne(`
@@ -243,6 +247,8 @@ router.post('/routes', authenticate, authorize('admin'), (req, res, next) => {
             [newRouteId, name, description || '']
         );
 
+        attendanceLockService.initializeRouteGraphs();
+
         res.json({
             success: true,
             data: {
@@ -275,6 +281,8 @@ router.post('/stops', authenticate, authorize('admin'), (req, res, next) => {
              VALUES (?, ?, ?, ?, ?, ?)`,
             [routeId, name, latitude, longitude, sequenceOrder, distanceFromPrevious || 0]
         );
+
+        attendanceLockService.initializeRouteGraphs();
 
         res.json({
             success: true,
@@ -358,6 +366,262 @@ router.post('/intelligence/decision', authenticate, authorize('admin'), (req, re
             success: true,
             message: `Recommendation ${decision} for ${routeId}`
         });
+    } catch (error) {
+        next(error);
+    }
+});
+
+/**
+ * POST /api/admin/users
+ * D5: Create a student, driver, or admin user
+ */
+router.post('/users', authenticate, authorize('admin'), async (req, res, next) => {
+    try {
+        const { username, password, role, fullName, email, phone, stopId } = req.body || {};
+        if (!username || !password || !['student', 'driver', 'admin'].includes(role)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Valid username, password, and role (student/driver/admin) are required'
+            });
+        }
+
+        const created = await authService.register({
+            username: username.trim(),
+            password,
+            role,
+            full_name: fullName || username.trim(),
+            email: email || null,
+            phone: phone || null
+        });
+
+        if (role === 'student' && stopId) {
+            db.execute(
+                'INSERT OR REPLACE INTO student_stops (student_id, stop_id) VALUES (?, ?)',
+                [created.id, stopId]
+            );
+        }
+
+        res.status(201).json({ success: true, data: created });
+    } catch (error) {
+        if (error.message === 'Username already exists') {
+            return res.status(409).json({ success: false, message: error.message });
+        }
+        next(error);
+    }
+});
+
+/**
+ * POST /api/admin/buses
+ * D5: Create a new bus and assign to a route (and optional driver)
+ */
+router.post('/buses', authenticate, authorize('admin'), (req, res, next) => {
+    try {
+        const { busNumber, routeId, driverId } = req.body || {};
+        if (!busNumber || !routeId) {
+            return res.status(400).json({
+                success: false,
+                message: 'busNumber and routeId are required'
+            });
+        }
+
+        const result = db.execute(
+            `INSERT INTO buses (bus_number, route_id, driver_id, status) VALUES (?, ?, ?, 'idle')`,
+            [busNumber.trim(), routeId, driverId || null]
+        );
+
+        res.status(201).json({
+            success: true,
+            data: { id: result.lastInsertRowid, busNumber: busNumber.trim(), routeId, driverId: driverId || null }
+        });
+    } catch (error) {
+        if (error.message && error.message.includes('UNIQUE')) {
+            return res.status(409).json({ success: false, message: 'Bus number already exists' });
+        }
+        next(error);
+    }
+});
+
+/**
+ * PUT /api/admin/buses/:id/assign
+ * D5: Assign or reassign a driver and/or route to a bus
+ */
+router.put('/buses/:id/assign', authenticate, authorize('admin'), (req, res, next) => {
+    try {
+        const busId = parseInt(req.params.id, 10);
+        const { driverId, routeId } = req.body || {};
+
+        const bus = db.queryOne('SELECT id, route_id, driver_id FROM buses WHERE id = ?', [busId]);
+        if (!bus) {
+            return res.status(404).json({ success: false, message: 'Bus not found' });
+        }
+
+        db.execute(
+            'UPDATE buses SET driver_id = ?, route_id = ? WHERE id = ?',
+            [driverId !== undefined ? (driverId || null) : bus.driver_id, routeId || bus.route_id, busId]
+        );
+
+        res.json({ success: true, message: 'Bus assignment updated' });
+    } catch (error) {
+        next(error);
+    }
+});
+
+function escapeCsvCell(value) {
+    if (value === null || value === undefined) return '';
+    let str = String(value);
+    // Neutralize spreadsheet formula prefixes
+    if (/^[=+\-@]/.test(str)) {
+        str = `'${str}`;
+    }
+    if (/[",\r\n]/.test(str)) {
+        return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+}
+
+function buildCsv(headers, rows) {
+    const lines = [headers.map(escapeCsvCell).join(',')];
+    for (const row of rows) {
+        lines.push(row.map(escapeCsvCell).join(','));
+    }
+    return `${lines.join('\r\n')}\r\n`;
+}
+
+/**
+ * GET /api/admin/reports/attendance.csv
+ * B1: Export attendance intention vs actual driver boarding verification as CSV
+ */
+router.get('/reports/attendance.csv', authenticate, authorize('admin'), (req, res, next) => {
+    try {
+        const rawDate = typeof req.query.date === 'string' ? req.query.date.trim() : '';
+        const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : getLocalDateIST();
+
+        const rows = db.query(
+            `SELECT a.date, r.name AS route_name, b.bus_number, s.name AS stop_name,
+                    u.username AS student_username, u.full_name AS student_name,
+                    a.status AS intention_status, a.is_locked,
+                    CASE
+                        WHEN a.verified_boarded = 1 THEN 'boarded'
+                        WHEN a.verified_boarded = 0 THEN 'no-show'
+                        ELSE 'unverified'
+                    END AS boarding_verification,
+                    a.verified_at, a.confirmed_at
+             FROM attendance a
+             JOIN users u ON a.student_id = u.id
+             JOIN stops s ON a.stop_id = s.id
+             JOIN routes r ON s.route_id = r.id
+             LEFT JOIN trips t ON a.trip_id = t.id
+             LEFT JOIN buses b ON t.bus_id = b.id
+             WHERE a.date = ?
+             ORDER BY r.name, s.sequence_order, u.full_name`,
+            [targetDate]
+        );
+
+        const headers = [
+            'Date',
+            'Route',
+            'Bus Number',
+            'Stop',
+            'Student Username',
+            'Student Name',
+            'Intention Status',
+            'Locked',
+            'Boarding Verification',
+            'Verified At',
+            'Confirmed At'
+        ];
+
+        const csvRows = rows.map((r) => [
+            r.date,
+            r.route_name,
+            r.bus_number || 'Unassigned',
+            r.stop_name,
+            r.student_username,
+            r.student_name || r.student_username,
+            r.intention_status,
+            r.is_locked ? 'yes' : 'no',
+            r.boarding_verification,
+            r.verified_at || '',
+            r.confirmed_at || ''
+        ]);
+
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="attendance-${targetDate}.csv"`);
+        res.send(buildCsv(headers, csvRows));
+    } catch (error) {
+        next(error);
+    }
+});
+
+/**
+ * GET /api/admin/reports/trips.csv
+ * B1: Export recent trip operations and attendance/boarding counts as CSV
+ */
+router.get('/reports/trips.csv', authenticate, authorize('admin'), (req, res, next) => {
+    try {
+        const rows = db.query(
+            `SELECT t.id, b.bus_number, r.name AS route_name,
+                    COALESCE(u.full_name, u.username) AS driver_name,
+                    t.status, t.started_at, t.ended_at, t.delay_minutes, t.breakdown_reported,
+                    SUM(CASE WHEN a.status = 'present' THEN 1 ELSE 0 END) AS present_intents,
+                    SUM(CASE WHEN a.verified_boarded = 1 THEN 1 ELSE 0 END) AS verified_boarded,
+                    SUM(CASE WHEN a.verified_boarded = 0 THEN 1 ELSE 0 END) AS verified_no_shows
+             FROM trips t
+             JOIN buses b ON t.bus_id = b.id
+             JOIN routes r ON t.route_id = r.id
+             JOIN users u ON t.driver_id = u.id
+             LEFT JOIN attendance a ON a.trip_id = t.id
+             GROUP BY t.id
+             ORDER BY t.started_at DESC
+             LIMIT 200`
+        );
+
+        const headers = [
+            'Trip ID',
+            'Bus Number',
+            'Route',
+            'Driver',
+            'Status',
+            'Started At',
+            'Ended At',
+            'Delay (min)',
+            'Breakdown Reported',
+            'Present Intents',
+            'Verified Boarded',
+            'Verified No-Shows'
+        ];
+
+        const csvRows = rows.map((r) => [
+            r.id,
+            r.bus_number,
+            r.route_name,
+            r.driver_name,
+            r.status,
+            r.started_at,
+            r.ended_at || '',
+            r.delay_minutes || 0,
+            r.breakdown_reported ? 'yes' : 'no',
+            r.present_intents || 0,
+            r.verified_boarded || 0,
+            r.verified_no_shows || 0
+        ]);
+
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="trips-report-${getLocalDateIST()}.csv"`);
+        res.send(buildCsv(headers, csvRows));
+    } catch (error) {
+        next(error);
+    }
+});
+
+/**
+ * GET /api/admin/health
+ * B2: Operational health & GPS anomaly telemetry
+ */
+router.get('/health', authenticate, authorize('admin'), (req, res, next) => {
+    try {
+        const health = gpsAnomalyService.getOperationalHealth();
+        res.json({ success: true, data: health });
     } catch (error) {
         next(error);
     }

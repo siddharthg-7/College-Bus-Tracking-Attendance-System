@@ -204,6 +204,19 @@ class DatabaseService {
             );
         `);
 
+        // Safe additive migrations (D4: driver boarding verification)
+        try {
+            const attCols = this.db.pragma('table_info(attendance)').map((c) => c.name);
+            if (!attCols.includes('verified_boarded')) {
+                this.db.exec('ALTER TABLE attendance ADD COLUMN verified_boarded INTEGER DEFAULT NULL');
+            }
+            if (!attCols.includes('verified_at')) {
+                this.db.exec('ALTER TABLE attendance ADD COLUMN verified_at DATETIME');
+            }
+        } catch (e) {
+            console.error('Migration warning:', e.message);
+        }
+
         // Only auto-seed in non-production when the database is completely empty
         try {
             const userCount = this.db.prepare("SELECT COUNT(*) as count FROM users").get().count;

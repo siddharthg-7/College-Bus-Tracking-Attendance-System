@@ -359,7 +359,8 @@ router.post('/attendance', authenticate, authorize('student'), async (req, res, 
             studentId,
             studentStop.stop_id,
             trip ? trip.id : null,
-            status
+            status,
+            studentStop.route_id
         );
 
         // Immediately sync & broadcast updated manifest + traffic ETA to driver and student
@@ -367,6 +368,20 @@ router.post('/attendance', authenticate, authorize('student'), async (req, res, 
             studentStop.route_id,
             studentStop.stop_id
         );
+
+        if (!result.success) {
+            return res.status(403).json({
+                success: false,
+                message: result.message,
+                data: {
+                    status,
+                    eta: stopEtaInfo?.eta ?? null,
+                    trafficDelayMin: stopEtaInfo?.trafficDelayMin ?? 0,
+                    isLocked: true,
+                    etaSource
+                }
+            });
+        }
 
         let trust = null;
         if (result.success && status === 'present') {

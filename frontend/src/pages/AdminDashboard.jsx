@@ -46,7 +46,8 @@ import {
     ShieldAlert,
     Leaf,
     Check,
-    X
+    X,
+    Download
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import axios from 'axios';
@@ -90,6 +91,7 @@ import {
     CommandGroup,
     CommandItem
 } from '@/components/ui/command';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuTrigger,
@@ -144,6 +146,7 @@ function AdminDashboard() {
     const [buses, setBuses] = useState([]);
     const [logs, setLogs] = useState([]);
     const [analytics, setAnalytics] = useState(null);
+    const [opHealth, setOpHealth] = useState(null);
     const [intelligence, setIntelligence] = useState(null);
     const [decisions, setDecisions] = useState({});
     const [loading, setLoading] = useState(true);
@@ -159,6 +162,12 @@ function AdminDashboard() {
     // Interactive overlays
     const [commandOpen, setCommandOpen] = useState(false);
     const [logoutOpen, setLogoutOpen] = useState(false);
+    const [manageOpen, setManageOpen] = useState(false);
+    const [routesList, setRoutesList] = useState([]);
+    const [driversList, setDriversList] = useState([]);
+    const [newBus, setNewBus] = useState({ busNumber: '', routeId: '', driverId: '' });
+    const [assignForm, setAssignForm] = useState({ busId: '', driverId: '' });
+    const [newUser, setNewUser] = useState({ username: '', password: '', role: 'student', fullName: '' });
     const [selectedBus, setSelectedBus] = useState(null);
     const [focusedBusId, setFocusedBusId] = useState(null);
     const [sorting, setSorting] = useState([]);
@@ -271,17 +280,21 @@ function AdminDashboard() {
                 headers: { Authorization: `Bearer ${authToken}` }
             };
 
-            const [statsRes, busesRes, logsRes, analyticsRes, intelRes] = await Promise.all([
+            const [statsRes, busesRes, logsRes, analyticsRes, intelRes, healthRes] = await Promise.all([
                 axios.get('/api/admin/dashboard', config),
                 axios.get('/api/admin/buses', config),
                 axios.get('/api/admin/logs?limit=50', config),
                 axios.get('/api/admin/analytics', config),
-                axios.get('/api/admin/intelligence', config).catch(() => ({ data: { data: null } }))
+                axios.get('/api/admin/intelligence', config).catch(() => ({ data: { data: null } })),
+                axios.get('/api/admin/health', config).catch(() => ({ data: { data: null } }))
             ]);
 
             setStats(statsRes.data.data);
             if (intelRes?.data?.data) {
                 setIntelligence(intelRes.data.data);
+            }
+            if (healthRes?.data?.data) {
+                setOpHealth(healthRes.data.data);
             }
 
             const busesFromApi = busesRes.data.data.map((bus) => {
@@ -313,6 +326,30 @@ function AdminDashboard() {
             setLoading(false);
         } finally {
             if (isManual) setRefreshing(false);
+        }
+    };
+
+    const downloadCsvReport = async (endpoint, fallbackFilename) => {
+        try {
+            const authToken = localStorage.getItem('token');
+            const res = await axios.get(endpoint, {
+                headers: { Authorization: `Bearer ${authToken}` },
+                responseType: 'blob'
+            });
+            const disposition = res.headers?.['content-disposition'] || '';
+            const match = disposition.match(/filename="?([^"]+)"?/i);
+            const filename = match?.[1] || fallbackFilename;
+            const url = window.URL.createObjectURL(new Blob([res.data], { type: 'text/csv;charset=utf-8;' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+            toast.success(`Downloaded ${filename}`);
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Failed to export CSV report');
         }
     };
 
@@ -413,6 +450,65 @@ function AdminDashboard() {
         a.click();
         URL.revokeObjectURL(url);
         toast.success('Exported Campus ESG Sustainability CSV');
+    };
+
+    const openManageFleet = async () => {
+        setManageOpen(true);
+        try {
+            const authToken = localStorage.getItem('token');
+            const cfg = { headers: { Authorization: `Bearer ${authToken}` } };
+            const [rRes, dRes] = await Promise.all([
+                axios.get('/api/admin/routes', cfg),
+                axios.get('/api/admin/users?role=driver', cfg)
+            ]);
+            setRoutesList(rRes.data.data || []);
+            setDriversList(dRes.data.data || []);
+        } catch {
+            // Keep dialog open even if optional lists fail
+        }
+    };
+
+    const handleCreateBus = async (e) => {
+        e.preventDefault();
+        try {
+            const authToken = localStorage.getItem('token');
+            await axios.post('/api/admin/buses', newBus, { headers: { Authorization: `Bearer ${authToken}` } });
+            toast.success(`Bus ${newBus.busNumber} created`);
+            setNewBus({ busNumber: '', routeId: '', driverId: '' });
+            fetchDashboardData(true);
+        } catch (err) {
+            toast.error(err.response?.data?.message || 'Failed to create bus');
+        }
+    };
+
+    const handleAssignDriver = async (e) => {
+        e.preventDefault();
+        if (!assignForm.busId) return;
+        try {
+            const authToken = localStorage.getItem('token');
+            await axios.put(
+                `/api/admin/buses/${assignForm.busId}/assign`,
+                { driverId: assignForm.driverId || null },
+                { headers: { Authorization: `Bearer ${authToken}` } }
+            );
+            toast.success('Bus driver assignment updated');
+            fetchDashboardData(true);
+        } catch (err) {
+            toast.error(err.response?.data?.message || 'Failed to assign driver');
+        }
+    };
+
+    const handleCreateUser = async (e) => {
+        e.preventDefault();
+        try {
+            const authToken = localStorage.getItem('token');
+            await axios.post('/api/admin/users', newUser, { headers: { Authorization: `Bearer ${authToken}` } });
+            toast.success(`User ${newUser.username} created`);
+            setNewUser({ username: '', password: '', role: 'student', fullName: '' });
+            fetchDashboardData(true);
+        } catch (err) {
+            toast.error(err.response?.data?.message || 'Failed to create user');
+        }
     };
 
     const handleRecommendationDecision = async (route, decision) => {
@@ -791,6 +887,9 @@ function AdminDashboard() {
                                 <CardHeader className="flex flex-col gap-3 border-b border-slate-100 py-3.5 md:flex-row md:items-center md:justify-between">
                                     <CardTitle className="text-base">Fleet Status</CardTitle>
                                     <div className="flex flex-wrap items-center gap-2.5">
+                                        <Button size="sm" variant="outline" onClick={openManageFleet}>
+                                            Manage Fleet
+                                        </Button>
                                         <div className="relative w-full sm:w-60">
                                             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                                             <Input
@@ -884,6 +983,41 @@ function AdminDashboard() {
                                     )}
                                 </CardContent>
                             </Card>
+
+                            <Card className="md:col-span-2">
+                                <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100 py-3">
+                                    <CardTitle className="text-base">Operational Health &amp; GPS Telemetry</CardTitle>
+                                    <Badge variant={opHealth?.dbStatus === 'ok' ? 'success' : 'secondary'}>
+                                        {opHealth ? `DB: ${opHealth.dbStatus.toUpperCase()}` : 'Checking...'}
+                                    </Badge>
+                                </CardHeader>
+                                <CardContent className="grid gap-3 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+                                    <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3">
+                                        <div className="text-xs text-slate-500">Cache Mode</div>
+                                        <div className="mt-1 text-base font-semibold capitalize text-slate-900">
+                                            {opHealth?.cacheMode || 'memory'}
+                                        </div>
+                                    </div>
+                                    <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3">
+                                        <div className="text-xs text-slate-500">Active Trips</div>
+                                        <div className="mt-1 text-base font-semibold tabular-nums text-slate-900">
+                                            {opHealth?.activeTripsCount ?? 0}
+                                        </div>
+                                    </div>
+                                    <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3">
+                                        <div className="text-xs text-slate-500">Stale GPS Buses (&gt;2m)</div>
+                                        <div className="mt-1 text-base font-semibold tabular-nums text-slate-900">
+                                            {opHealth?.staleGpsCount ?? 0}
+                                        </div>
+                                    </div>
+                                    <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3">
+                                        <div className="text-xs text-slate-500">GPS Anomalies (24h)</div>
+                                        <div className="mt-1 text-base font-semibold tabular-nums text-slate-900">
+                                            {opHealth?.recentAnomaliesCount ?? 0}
+                                        </div>
+                                    </div>
+                                </CardContent>
+                            </Card>
                         </TabsContent>
 
                         {/* Tab 2: Activity Logs */}
@@ -937,13 +1071,66 @@ function AdminDashboard() {
                                     )}
                                 </CardContent>
                             </Card>
+
+                            <Card className="md:col-span-2">
+                                <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100 py-3">
+                                    <CardTitle className="text-base">Operational Health &amp; GPS Telemetry</CardTitle>
+                                    <Badge variant={opHealth?.dbStatus === 'ok' ? 'success' : 'secondary'}>
+                                        {opHealth ? `DB: ${opHealth.dbStatus.toUpperCase()}` : 'Checking...'}
+                                    </Badge>
+                                </CardHeader>
+                                <CardContent className="grid gap-3 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+                                    <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3">
+                                        <div className="text-xs text-slate-500">Cache Mode</div>
+                                        <div className="mt-1 text-base font-semibold capitalize text-slate-900">
+                                            {opHealth?.cacheMode || 'memory'}
+                                        </div>
+                                    </div>
+                                    <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3">
+                                        <div className="text-xs text-slate-500">Active Trips</div>
+                                        <div className="mt-1 text-base font-semibold tabular-nums text-slate-900">
+                                            {opHealth?.activeTripsCount ?? 0}
+                                        </div>
+                                    </div>
+                                    <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3">
+                                        <div className="text-xs text-slate-500">Stale GPS Buses (&gt;2m)</div>
+                                        <div className="mt-1 text-base font-semibold tabular-nums text-slate-900">
+                                            {opHealth?.staleGpsCount ?? 0}
+                                        </div>
+                                    </div>
+                                    <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3">
+                                        <div className="text-xs text-slate-500">GPS Anomalies (24h)</div>
+                                        <div className="mt-1 text-base font-semibold tabular-nums text-slate-900">
+                                            {opHealth?.recentAnomaliesCount ?? 0}
+                                        </div>
+                                    </div>
+                                </CardContent>
+                            </Card>
                         </TabsContent>
 
                         {/* Tab 3: Analytics */}
                         <TabsContent value="analytics" className="grid gap-4 md:grid-cols-2">
                             <Card>
-                                <CardHeader className="border-b border-slate-100 py-3">
+                                <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-slate-100 py-3">
                                     <CardTitle className="text-base">Today&apos;s Attendance Summary</CardTitle>
+                                    <div className="flex items-center gap-2">
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => downloadCsvReport('/api/admin/reports/attendance.csv', 'attendance-report.csv')}
+                                        >
+                                            <Download className="mr-1.5 h-3.5 w-3.5" />
+                                            Attendance CSV
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => downloadCsvReport('/api/admin/reports/trips.csv', 'trips-report.csv')}
+                                        >
+                                            <Download className="mr-1.5 h-3.5 w-3.5" />
+                                            Trips CSV
+                                        </Button>
+                                    </div>
                                 </CardHeader>
                                 <CardContent className="space-y-4 pt-4">
                                     <Tooltip>
@@ -1041,6 +1228,41 @@ function AdminDashboard() {
                                             ))}
                                         </div>
                                     )}
+                                </CardContent>
+                            </Card>
+
+                            <Card className="md:col-span-2">
+                                <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100 py-3">
+                                    <CardTitle className="text-base">Operational Health &amp; GPS Telemetry</CardTitle>
+                                    <Badge variant={opHealth?.dbStatus === 'ok' ? 'success' : 'secondary'}>
+                                        {opHealth ? `DB: ${opHealth.dbStatus.toUpperCase()}` : 'Checking...'}
+                                    </Badge>
+                                </CardHeader>
+                                <CardContent className="grid gap-3 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+                                    <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3">
+                                        <div className="text-xs text-slate-500">Cache Mode</div>
+                                        <div className="mt-1 text-base font-semibold capitalize text-slate-900">
+                                            {opHealth?.cacheMode || 'memory'}
+                                        </div>
+                                    </div>
+                                    <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3">
+                                        <div className="text-xs text-slate-500">Active Trips</div>
+                                        <div className="mt-1 text-base font-semibold tabular-nums text-slate-900">
+                                            {opHealth?.activeTripsCount ?? 0}
+                                        </div>
+                                    </div>
+                                    <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3">
+                                        <div className="text-xs text-slate-500">Stale GPS Buses (&gt;2m)</div>
+                                        <div className="mt-1 text-base font-semibold tabular-nums text-slate-900">
+                                            {opHealth?.staleGpsCount ?? 0}
+                                        </div>
+                                    </div>
+                                    <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3">
+                                        <div className="text-xs text-slate-500">GPS Anomalies (24h)</div>
+                                        <div className="mt-1 text-base font-semibold tabular-nums text-slate-900">
+                                            {opHealth?.recentAnomaliesCount ?? 0}
+                                        </div>
+                                    </div>
                                 </CardContent>
                             </Card>
                         </TabsContent>
@@ -1306,6 +1528,104 @@ function AdminDashboard() {
                         )}
                     </SheetContent>
                 </Sheet>
+
+                {/* Manage Fleet & Users Dialog (D5) */}
+                <Dialog open={manageOpen} onOpenChange={setManageOpen}>
+                    <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
+                        <div className="space-y-5">
+                            <div>
+                                <h3 className="text-base font-semibold text-slate-900">Manage Fleet &amp; Users</h3>
+                                <p className="text-xs text-slate-500">Add buses, assign drivers, or register accounts.</p>
+                            </div>
+
+                            <form onSubmit={handleCreateBus} className="space-y-2.5 rounded-lg border border-slate-200 p-3.5">
+                                <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Add Bus</div>
+                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                    <Input
+                                        placeholder="Bus # (e.g. TS-08-VNR-R15)"
+                                        value={newBus.busNumber}
+                                        onChange={(e) => setNewBus((p) => ({ ...p, busNumber: e.target.value }))}
+                                        required
+                                    />
+                                    <select
+                                        className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-sm"
+                                        value={newBus.routeId}
+                                        onChange={(e) => setNewBus((p) => ({ ...p, routeId: e.target.value }))}
+                                        required
+                                    >
+                                        <option value="">Select Route</option>
+                                        {routesList.map((r) => (
+                                            <option key={r.id} value={r.id}>{r.name}</option>
+                                        ))}
+                                    </select>
+                                    <Button type="submit" size="sm">Create Bus</Button>
+                                </div>
+                            </form>
+
+                            <form onSubmit={handleAssignDriver} className="space-y-2.5 rounded-lg border border-slate-200 p-3.5">
+                                <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Assign Driver</div>
+                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                    <select
+                                        className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-sm"
+                                        value={assignForm.busId}
+                                        onChange={(e) => setAssignForm((p) => ({ ...p, busId: e.target.value }))}
+                                        required
+                                    >
+                                        <option value="">Select Bus</option>
+                                        {buses.map((b) => (
+                                            <option key={b.id} value={b.id}>{b.bus_number}</option>
+                                        ))}
+                                    </select>
+                                    <select
+                                        className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-sm"
+                                        value={assignForm.driverId}
+                                        onChange={(e) => setAssignForm((p) => ({ ...p, driverId: e.target.value }))}
+                                    >
+                                        <option value="">Unassigned</option>
+                                        {driversList.map((d) => (
+                                            <option key={d.id} value={d.id}>{d.full_name || d.username}</option>
+                                        ))}
+                                    </select>
+                                    <Button type="submit" size="sm" variant="outline">Save Assignment</Button>
+                                </div>
+                            </form>
+
+                            <form onSubmit={handleCreateUser} className="space-y-2.5 rounded-lg border border-slate-200 p-3.5">
+                                <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Add User</div>
+                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                    <Input
+                                        placeholder="Username"
+                                        value={newUser.username}
+                                        onChange={(e) => setNewUser((p) => ({ ...p, username: e.target.value }))}
+                                        required
+                                    />
+                                    <Input
+                                        placeholder="Full name"
+                                        value={newUser.fullName}
+                                        onChange={(e) => setNewUser((p) => ({ ...p, fullName: e.target.value }))}
+                                    />
+                                    <Input
+                                        type="password"
+                                        placeholder="Password"
+                                        value={newUser.password}
+                                        onChange={(e) => setNewUser((p) => ({ ...p, password: e.target.value }))}
+                                        required
+                                    />
+                                    <select
+                                        className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-sm"
+                                        value={newUser.role}
+                                        onChange={(e) => setNewUser((p) => ({ ...p, role: e.target.value }))}
+                                    >
+                                        <option value="student">Student</option>
+                                        <option value="driver">Driver</option>
+                                        <option value="admin">Admin</option>
+                                    </select>
+                                </div>
+                                <Button type="submit" size="sm">Create User</Button>
+                            </form>
+                        </div>
+                    </DialogContent>
+                </Dialog>
 
                 {/* Logout Confirmation AlertDialog */}
                 <AlertDialog open={logoutOpen} onOpenChange={setLogoutOpen}>

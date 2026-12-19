@@ -9,6 +9,8 @@ const attendanceLockService = require('../services/attendanceLock.service');
 const crowdLocationService = require('../services/crowdLocation.service');
 const attendanceTrustService = require('../services/attendanceTrust.service');
 const sustainabilityIntelligenceService = require('../services/sustainabilityIntelligence.service');
+const authService = require('../services/auth.service');
+const { getLocalDateIST } = require('../utils/date');
 
 const db = getInstance();
 
@@ -103,4 +105,44 @@ const intel = sustainabilityIntelligenceService.computeRouteIntelligence();
 assert(intel.routes.length > 0, 'Expected route intelligence entries');
 assert(Number.isFinite(intel.summary.totalExpectedBoarders), 'Expected numeric predicted boarders');
 
-console.log(`CORE_VERIFY_OK: WAL=${jm}, routes=${intel.routes.length}, stops=${stops.length}, fallbackEta=${fallbackEta}m, trust=${verifiedTrust.trustScore}/${flaggedTrust.trustScore}, co2Potential=${intel.summary.totalEstCo2SavedKg}kg`);
+// 6. D1 Lock Bypass Prevention + D14 IST Date Helper
+const istDate = getLocalDateIST();
+assert(/^\d{4}-\d{2}-\d{2}$/.test(istDate), `Expected YYYY-MM-DD IST date, got ${istDate}`);
+
+const busOnRoute = db.queryOne('SELECT id, status, current_lat, current_lng FROM buses WHERE route_id = ? LIMIT 1', [route.id]);
+assert(busOnRoute, 'Expected bus on sample route');
+const origBusState = { ...busOnRoute };
+try {
+    db.execute("UPDATE buses SET status = 'active', current_lat = ?, current_lng = ? WHERE id = ?", [firstStop.latitude, firstStop.longitude, busOnRoute.id]);
+    db.execute('DELETE FROM attendance WHERE student_id = ? AND date = ?', [testStudent.id, istDate]);
+    const lateAttempt = attendanceLockService.confirmAttendance(testStudent.id, firstStop.id, null, 'present', route.id);
+    assert.strictEqual(lateAttempt.success, false, 'Expected D1 lock bypass attempt (no prior row, bus at stop) to be rejected');
+} finally {
+    db.execute('UPDATE buses SET status = ?, current_lat = ?, current_lng = ? WHERE id = ?', [origBusState.status, origBusState.current_lat, origBusState.current_lng, busOnRoute.id]);
+}
+
+// 7. D4 verified_boarded column + D5 route graph reload
+const attCols = db.db.pragma('table_info(attendance)').map((c) => c.name);
+assert(attCols.includes('verified_boarded') && attCols.includes('verified_at'), 'Expected D4 attendance verification columns');
+attendanceLockService.initializeRouteGraphs();
+
+// 8. D3 Auth login & changePassword verification (restores original password)
+(async () => {
+    const loginRes = await authService.login('student1', 'password123');
+    assert(loginRes.token && loginRes.user.username === 'student1', 'Expected student1 login to succeed');
+
+    let badPwdRejected = false;
+    try {
+        await authService.changePassword(loginRes.user.id, 'wrong_pass', 'newpass123');
+    } catch {
+        badPwdRejected = true;
+    }
+    assert(badPwdRejected, 'Expected changePassword to reject incorrect current password');
+
+    await authService.changePassword(loginRes.user.id, 'password123', 'tempPass99');
+    const relogin = await authService.login('student1', 'tempPass99');
+    assert(relogin.token, 'Expected login with updated password to succeed');
+    await authService.changePassword(loginRes.user.id, 'tempPass99', 'password123');
+
+    console.log(`CORE_VERIFY_OK: WAL=${jm}, ist=${istDate}, routes=${intel.routes.length}, stops=${stops.length}, fallbackEta=${fallbackEta}m, trust=${verifiedTrust.trustScore}/${flaggedTrust.trustScore}, d1Lock=ok, d3Auth=ok, d4d5=ok`);
+})();

@@ -5,6 +5,7 @@
 
 const { getInstance } = require('./database.service');
 const { haversineDistance, isWithinGeofence } = require('../utils/haversine');
+const { getLocalDateIST } = require('../utils/date');
 
 const GEOFENCE_RADIUS_METERS = 40; // Configurable radius
 
@@ -24,7 +25,7 @@ class StopVerificationService {
      * @returns {Array} Array of newly visited stops
      */
     checkStopVisits(tripId, routeId, driverLat, driverLng) {
-        const today = new Date().toISOString().split('T')[0];
+        const today = getLocalDateIST();
         const newlyVisited = [];
 
         try {

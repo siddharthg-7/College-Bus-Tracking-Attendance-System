@@ -7,6 +7,7 @@ const { getInstance } = require('./database.service');
 const Graph = require('../dataStructures/Graph');
 const HashMap = require('../dataStructures/HashMap');
 const googleRoutesEtaService = require('./googleRoutesEta.service');
+const { getLocalDateIST } = require('../utils/date');
 
 class AttendanceLockService {
     constructor() {
@@ -215,7 +216,7 @@ class AttendanceLockService {
      * Apply attendance locks in database for a computed stopsStatus array
      */
     _applyLocks(stopsStatus) {
-        const today = new Date().toISOString().split('T')[0];
+        const today = getLocalDateIST();
 
         stopsStatus.forEach(stop => {
             if (stop.isLocked) {
@@ -249,15 +250,57 @@ class AttendanceLockService {
     }
 
     /**
+     * Check real-time lock state for a stop even if no attendance row exists yet today.
+     */
+    checkActiveLockForStop(routeId, stopId, tripId = null) {
+        const today = getLocalDateIST();
+
+        if (tripId) {
+            const visited = this.db.queryOne(
+                `SELECT id FROM stop_visits WHERE trip_id = ? AND stop_id = ? AND date = ?`,
+                [tripId, stopId, today]
+            );
+            if (visited) {
+                return { locked: true, reason: 'Bus has already passed your stop. Attendance is locked.' };
+            }
+        }
+
+        if (routeId) {
+            const activeBus = this.db.queryOne(
+                `SELECT current_lat, current_lng FROM buses
+                 WHERE route_id = ? AND status = 'active' AND current_lat IS NOT NULL AND current_lng IS NOT NULL`,
+                [routeId]
+            );
+            if (activeBus) {
+                const eta = this.calculateETA(
+                    routeId,
+                    { lat: activeBus.current_lat, lng: activeBus.current_lng },
+                    stopId
+                );
+                if (Number.isFinite(eta) && eta <= this.lockThreshold) {
+                    return {
+                        locked: true,
+                        eta,
+                        reason: 'Attendance is locked. Bus is within 10 minutes of your stop.'
+                    };
+                }
+            }
+        }
+
+        return { locked: false };
+    }
+
+    /**
      * Confirm or update student attendance ('present' or 'absent') without creating duplicates
      * @param {number} studentId - Student ID
      * @param {number} stopId - Stop ID
      * @param {number|null} tripId - Current trip ID
      * @param {string} status - 'present' | 'absent'
+     * @param {string|null} routeId - Route ID for live lock enforcement
      * @returns {Object} - Success status and message
      */
-    confirmAttendance(studentId, stopId, tripId, status = 'present') {
-        const today = new Date().toISOString().split('T')[0];
+    confirmAttendance(studentId, stopId, tripId, status = 'present', routeId = null) {
+        const today = getLocalDateIST();
 
         const attendance = this.db.queryOne(
             `SELECT id, is_locked FROM attendance 
@@ -270,6 +313,16 @@ class AttendanceLockService {
             return {
                 success: false,
                 message: 'Attendance is locked. Bus is too close to your stop.'
+            };
+        }
+
+        // Enforce live ETA / stop-visit lock even if no attendance row exists yet today
+        const resolvedRouteId = routeId || this.db.queryOne('SELECT route_id FROM stops WHERE id = ?', [stopId])?.route_id;
+        const liveLock = this.checkActiveLockForStop(resolvedRouteId, stopId, tripId);
+        if (liveLock.locked) {
+            return {
+                success: false,
+                message: liveLock.reason
             };
         }
 
