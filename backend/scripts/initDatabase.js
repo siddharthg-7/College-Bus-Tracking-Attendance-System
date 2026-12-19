@@ -164,8 +164,7 @@ db.exec(`
         description TEXT,
         metadata TEXT,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (trip_id) REFERENCES trips(id),
-        UNIQUE(student_id, date)
+        FOREIGN KEY (trip_id) REFERENCES trips(id)
     )
 `);
 
