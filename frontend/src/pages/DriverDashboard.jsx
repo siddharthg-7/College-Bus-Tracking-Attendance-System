@@ -1272,6 +1272,7 @@ function DriverDashboard() {
                                 busLocation={currentLocation}
                                 stopEtas={stopEtas}
                                 showTraffic={true}
+                                role="driver"
                                 height="410px"
                             />
                             {tripActive && (nextStop || targetStop) && (

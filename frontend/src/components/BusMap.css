@@ -18,6 +18,64 @@
     border-radius: var(--radius-lg);
 }
 
+/* 3D Road-Locked Bus & Driver Navigation Pointers */
+.nav3d-bus-marker {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+}
+
+.nav3d-bus-pulse {
+    position: absolute;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: rgba(37, 99, 235, 0.28);
+    animation: nav3d-pulse 1.8s infinite ease-out;
+}
+
+.nav3d-bus-core {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #2563eb;
+    border: 3px solid #ffffff;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.4);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+}
+
+.nav3d-driver-puck {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 3.5px solid #2563eb;
+    box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.22), 0 6px 16px rgba(15, 23, 42, 0.38);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@keyframes nav3d-pulse {
+    0% {
+        transform: scale(0.8);
+        opacity: 0.9;
+    }
+    100% {
+        transform: scale(1.85);
+        opacity: 0;
+    }
+}
+
 /* ========================================
    MAP OVERLAY - CALM MESSAGING
    ======================================== */

@@ -838,6 +838,7 @@ function StudentDashboard() {
                                 userLocation={userLocation}
                                 myStopId={stop.id}
                                 visitedStops={visitedStops}
+                                role="student"
                                 height="410px"
                             />
                             {bus && (eta !== null || distText) && (
